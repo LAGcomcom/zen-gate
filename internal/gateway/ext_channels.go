@@ -88,7 +88,7 @@ func (s *Server) adminExtAdd(w http.ResponseWriter, r *http.Request) {
 	// kicked a background refresh, but that one races the store write above —
 	// run one here that is guaranteed to observe the saved account.
 	s.Lane.RefreshCatalog(r.Context())
-	s.refreshAfterAccountChange(acct.Kind + " 已接入")
+	s.refreshAfterAccountChange(acct.Kind + " Connected")
 	writeJSON(w, 200, map[string]any{"ok": true, "id": acct.ID, "label": acct.Label})
 }
 
@@ -105,7 +105,7 @@ func (s *Server) refreshAfterAccountChange(what string) {
 	}
 	if s.registry != nil {
 		if n := s.registry.ResyncEnabled(); n > 0 && s.logger != nil {
-			s.logger.Infof("%s：已重新注入 %d 个已开启 Agent 的配置", what, n)
+			s.logger.Infof("%s: re-injected the config of %d enabled agents", what, n)
 		}
 	}
 }
@@ -144,7 +144,7 @@ func (s *Server) adminExtToggle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.Lane.ExtSetEnabled(in.Kind, in.ID, in.Enabled) {
-		writeJSON(w, 404, map[string]any{"ok": false, "error": "没有这个账号"})
+		writeJSON(w, 404, map[string]any{"ok": false, "error": "There's no such account"})
 		return
 	}
 	s.Store.SetExtAccountEnabled(in.Kind, in.ID, in.Enabled)

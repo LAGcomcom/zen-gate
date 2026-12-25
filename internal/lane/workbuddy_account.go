@@ -137,12 +137,12 @@ func (l *Lane) wbPost(ctx context.Context, body map[string]any, conversationID s
 			} else {
 				l.wbCoolModel(slot, model, ue.RetryAfter, ue.Message)
 			}
-			l.logf("WorkBuddy 账号 %s 限流（%s，%ds）：%s",
+			l.logf("WorkBuddy account %s rate-limited (%s, %ds): %s",
 				acctLabel(slot.snapshot()), model, ue.RetryAfter, truncate(ue.Message, 120))
 		case CodeCredential:
 			sawCred = true
 			l.wbMarkAuth(slot, ue.Soft, ue.Message)
-			l.logf("WorkBuddy 账号 %s 登录态问题：%s",
+			l.logf("WorkBuddy account %s has a session problem: %s",
 				acctLabel(slot.snapshot()), truncate(ue.Message, 120))
 		case CodeServer, CodeTransport, CodeTimeout, CodeReset:
 			// Not the account's fault in a way another account could fix, but
@@ -157,7 +157,7 @@ func (l *Lane) wbPost(ctx context.Context, body map[string]any, conversationID s
 			// still answer, and the code path below already knows how to switch.
 			if strings.Contains(ue.Message, wbContentGateMark) {
 				l.wbMarkSanitize(slot, ue.Message)
-				l.logf("WorkBuddy 账号 %s 撞内容门：%s",
+				l.logf("WorkBuddy account %s hit the content gate: %s",
 					acctLabel(slot.snapshot()), truncate(ue.Message, 120))
 				break
 			}
@@ -172,7 +172,7 @@ func (l *Lane) wbPost(ctx context.Context, body map[string]any, conversationID s
 		next := l.wbAcquire(model, tried)
 		if next != nil {
 			l.wbRelease(next) // peeking only; wbAcquire at the loop head re-takes it
-			l.logf("WorkBuddy 切换账号：%s → %s", acctLabel(slot.snapshot()), acctLabel(next.snapshot()))
+			l.logf("WorkBuddy switching account: %s → %s", acctLabel(slot.snapshot()), acctLabel(next.snapshot()))
 		}
 	}
 
@@ -190,7 +190,7 @@ func (l *Lane) wbPost(ctx context.Context, body map[string]any, conversationID s
 		return nil, l.wbAllBusyError(model)
 	}
 	if sawCred {
-		msg := "所有 WorkBuddy 账号登录态失效，请到设置页重新登录"
+		msg := "Every WorkBuddy account's session has expired; sign in again on the settings page"
 		if d := l.wbAccountDigest(); d != "" {
 			msg += "：" + d
 		}
@@ -211,13 +211,13 @@ func (l *Lane) wbPost(ctx context.Context, body map[string]any, conversationID s
 // one account produce one refresh — while other accounts stay unblocked.
 func (l *Lane) refreshWBSlot(ctx context.Context, s *wbSlot) error {
 	if s == nil {
-		return errors.New("WorkBuddy 账号不存在")
+		return errors.New("The WorkBuddy account doesn't exist")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	acct := s.acct
 	if acct.RefreshToken == "" {
-		return errors.New("WorkBuddy 没有 refresh token")
+		return errors.New("WorkBuddy has no refresh token")
 	}
 	if !wbTokenNearExpiry(acct) && time.Since(s.refreshedAt) < time.Minute {
 		return nil // someone just refreshed; the pair is current
@@ -243,7 +243,7 @@ func (l *Lane) refreshWBSlot(ctx context.Context, s *wbSlot) error {
 		return err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("WorkBuddy 刷新返回 HTTP %d: %s", resp.StatusCode, truncate(string(data), 200))
+		return fmt.Errorf("WorkBuddy refresh returned HTTP %d: %s", resp.StatusCode, truncate(string(data), 200))
 	}
 	var payload struct {
 		Code int `json:"code"`
@@ -256,7 +256,7 @@ func (l *Lane) refreshWBSlot(ctx context.Context, s *wbSlot) error {
 		return err
 	}
 	if payload.Code != 0 || payload.Data.AccessToken == "" {
-		return fmt.Errorf("WorkBuddy 刷新被拒（code %d）", payload.Code)
+		return fmt.Errorf("The WorkBuddy refresh was refused (code %d)", payload.Code)
 	}
 	acct.AccessToken = payload.Data.AccessToken
 	if payload.Data.RefreshToken != "" {
@@ -308,7 +308,7 @@ func (l *Lane) WorkBuddyLoginStart(realm string) (string, error) {
 		return "", err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return "", fmt.Errorf("登录状态请求返回 HTTP %d: %s", resp.StatusCode, truncate(string(data), 200))
+		return "", fmt.Errorf("The sign-in state request returned HTTP %d: %s", resp.StatusCode, truncate(string(data), 200))
 	}
 	var payload struct {
 		Code int `json:"code"`
@@ -321,7 +321,7 @@ func (l *Lane) WorkBuddyLoginStart(realm string) (string, error) {
 		return "", err
 	}
 	if payload.Code != 0 || payload.Data.State == "" || payload.Data.AuthURL == "" {
-		return "", fmt.Errorf("登录状态请求被拒（code %d）", payload.Code)
+		return "", fmt.Errorf("The sign-in state request was refused (code %d)", payload.Code)
 	}
 	l.wbMu.Lock()
 	l.wbLoginState = payload.Data.State
@@ -341,21 +341,21 @@ func (l *Lane) WorkBuddyLoginPoll() (string, error) {
 	startedAt := l.wbLoginAt
 	l.wbMu.Unlock()
 	if state == "" {
-		return "", errors.New("没有进行中的登录")
+		return "", errors.New("No sign-in in progress")
 	}
 	if time.Since(startedAt) > wbLoginTTL {
 		l.wbMu.Lock()
 		l.wbLoginState = ""
 		l.wbLoginRealm = ""
 		l.wbMu.Unlock()
-		return "", errors.New("登录已超时，请重新开始")
+		return "", errors.New("Sign-in timed out, please start again")
 	}
 	httpStatus, body, err := wbGet(wbAuthTokenPath+"?state="+state, WBAccount{Realm: realm})
 	if err != nil {
 		return "", err
 	}
 	if httpStatus != 200 {
-		return "", fmt.Errorf("登录轮询返回 HTTP %d", httpStatus)
+		return "", fmt.Errorf("The sign-in poll returned HTTP %d", httpStatus)
 	}
 	var payload struct {
 		Code int             `json:"code"`
@@ -369,7 +369,7 @@ func (l *Lane) WorkBuddyLoginPoll() (string, error) {
 		return "pending", nil
 	}
 	if payload.Code != 0 || payload.Data.AccessToken == "" {
-		return "", fmt.Errorf("登录未完成（code %d）%s", payload.Code, strings.TrimSpace(payload.Msg))
+		return "", fmt.Errorf("Sign-in not finished (code %d) %s", payload.Code, strings.TrimSpace(payload.Msg))
 	}
 	acct, err := wbAccountFromToken(payload.Data, realm)
 	if err != nil {
@@ -426,14 +426,14 @@ func wbRealmFromIss(iss string) string {
 func wbAccountFromToken(t wbTokenResponse, hint string) (WBAccount, error) {
 	sub, iss, expMS, ok := wbJWTClaims(t.AccessToken)
 	if !ok {
-		return WBAccount{}, errors.New("返回的令牌无法解析")
+		return WBAccount{}, errors.New("The returned token can't be parsed")
 	}
 	realm := hint
 	if ev := wbRealmFromIss(iss); ev != "" {
 		realm = ev
 	}
 	if realm != WBRealmCN && !strings.Contains(iss, "workbuddy.ai") {
-		return WBAccount{}, errors.New("令牌不属于国际版（workbuddy.ai）；国内版请在登录时选择「国内版」")
+		return WBAccount{}, errors.New("This token doesn't belong to the international edition (workbuddy.ai); pick the CN edition when signing in")
 	}
 	if realm == "" {
 		realm = WBRealmIntl
@@ -624,13 +624,13 @@ func (l *Lane) WorkBuddyDailyCheckin(ctx context.Context) (bool, error) {
 		_ = json.Unmarshal(body, &resp)
 		if wbCheckinIsEnterprise(resp.Code, resp.Msg) {
 			l.WorkBuddyMarkNoCheckin(acct.ID, true)
-			l.logf("WorkBuddy 账号 %s 是企业账号，没有每日签到，已跳过", acctLabel(acct))
+			l.logf("WorkBuddy account %s is an enterprise account with no daily check-in, so it was skipped", acctLabel(acct))
 			time.Sleep(wbDailyGap)
 			continue
 		}
-		if resp.Code != 0 && resp.Code != wbCheckinAlready && !strings.Contains(resp.Msg, "已签到") {
+		if resp.Code != 0 && resp.Code != wbCheckinAlready && !strings.Contains(resp.Msg, "Checked in") {
 			if firstErr == nil {
-				firstErr = fmt.Errorf("国内版签到未成功（HTTP %d，code %d）%s",
+				firstErr = fmt.Errorf("CN edition check-in didn't succeed (HTTP %d, code %d) %s",
 					status, resp.Code, strings.TrimSpace(resp.Msg))
 			}
 			time.Sleep(wbDailyGap)
@@ -652,10 +652,10 @@ func wbCheckinIsEnterprise(code int, msg string) bool {
 	if code != wbCheckinAlready {
 		return false
 	}
-	if strings.Contains(msg, "已签到") {
+	if strings.Contains(msg, "Checked in") {
 		return false
 	}
-	return strings.Contains(msg, "企业") || strings.Contains(msg, "enterprise")
+	return strings.Contains(msg, "Enterprise") || strings.Contains(msg, "enterprise")
 }
 
 // wbMarkCheckin stamps one account's checkin day and persists it.
@@ -706,14 +706,14 @@ func (l *Lane) WorkBuddyCredits(ctx context.Context) (WBCredits, error) {
 			return v, nil
 		}
 	}
-	return WBCredits{}, errors.New("没有可读积分的 WorkBuddy 账号")
+	return WBCredits{}, errors.New("No WorkBuddy account has readable credits")
 }
 
 // WorkBuddyCreditsFor reads one account's balance by id.
 func (l *Lane) WorkBuddyCreditsFor(ctx context.Context, id string) (WBCredits, error) {
 	slot := l.wbSlotByID(id)
 	if slot == nil {
-		return WBCredits{}, errors.New("WorkBuddy 账号不存在")
+		return WBCredits{}, errors.New("The WorkBuddy account doesn't exist")
 	}
 	return l.creditsForSlot(ctx, slot)
 }
@@ -740,7 +740,7 @@ func (l *Lane) WorkBuddyCreditsFor(ctx context.Context, id string) (WBCredits, e
 func (l *Lane) creditsForSlot(ctx context.Context, slot *wbSlot) (WBCredits, error) {
 	acct := slot.snapshot()
 	if strings.TrimSpace(acct.AccessToken) == "" {
-		return WBCredits{}, errors.New("WorkBuddy 账号未登录")
+		return WBCredits{}, errors.New("The WorkBuddy account isn't signed in")
 	}
 	if wbTokenNearExpiry(acct) {
 		if rerr := l.refreshWBSlot(ctx, slot); rerr == nil {
@@ -755,7 +755,7 @@ func (l *Lane) creditsForSlot(ctx context.Context, slot *wbSlot) (WBCredits, err
 		// A credential refusal: refresh once and retry — same one chance wbPost
 		// gives a rotated-but-unsaved pair.
 		if rerr := l.refreshWBSlot(ctx, slot); rerr != nil {
-			return WBCredits{}, fmt.Errorf("WorkBuddy 登录态失效（刷新失败：%v）", rerr)
+			return WBCredits{}, fmt.Errorf("The WorkBuddy session expired (refresh failed: %v)", rerr)
 		}
 		acct = slot.snapshot()
 		if code, body, err = wbBillingPost(ctx, wbUserResourcePath, acct, "{}"); err != nil {
@@ -763,7 +763,7 @@ func (l *Lane) creditsForSlot(ctx context.Context, slot *wbSlot) (WBCredits, err
 		}
 	}
 	if code != 200 {
-		return WBCredits{}, fmt.Errorf("积分查询返回 HTTP %d", code)
+		return WBCredits{}, fmt.Errorf("The credits query returned HTTP %d", code)
 	}
 	return wbMeterBalance(body, time.Now())
 }
@@ -900,13 +900,13 @@ func wbMeterBalance(body []byte, now time.Time) (WBCredits, error) {
 	}
 	var c WBCredits
 	if json.Unmarshal(body, &env) != nil {
-		return c, errors.New("积分响应无法解析")
+		return c, errors.New("The credits response can't be parsed")
 	}
 	if env.Code != 0 {
-		return c, fmt.Errorf("积分查询未成功（code %d）%s", env.Code, strings.TrimSpace(env.Msg))
+		return c, fmt.Errorf("The credits query didn't succeed (code %d) %s", env.Code, strings.TrimSpace(env.Msg))
 	}
 	if len(env.Data.Response.Data.Accounts) == 0 {
-		return c, errors.New("积分响应没有资源包列表")
+		return c, errors.New("The credits response has no resource pack list")
 	}
 	window := time.Duration(wbExpiringWindowDays) * 24 * time.Hour
 	for _, p := range env.Data.Response.Data.Accounts {
@@ -948,7 +948,7 @@ func (l *Lane) probeWorkBuddy(ctx context.Context, m ModelInfo) ProbeResult {
 	res := ProbeResult{Model: m.ID, State: StateUnknown, At: time.Now().UnixMilli()}
 	if !l.wbServeable() {
 		res.State = StateUnavailable
-		res.Detail = "WorkBuddy 未登录或全部账号已停用"
+		res.Detail = "WorkBuddy isn't signed in, or every account is disabled"
 		return res
 	}
 	body := map[string]any{
@@ -978,10 +978,10 @@ func (l *Lane) probeWorkBuddy(ctx context.Context, m ModelInfo) ProbeResult {
 		switch ue.Code {
 		case CodeQuota:
 			res.State = StateThrottled
-			res.Detail = "免费窗口已用满" + wbThrottleDetail(ue)
+			res.Detail = "The free window is used up" + wbThrottleDetail(ue)
 		case CodeCredential:
 			res.State = StateUnavailable
-			res.Detail = "登录态失效（刷新失败）"
+			res.Detail = "Session expired (refresh failed)"
 		case CodeServer:
 			if ue.Unavailable {
 				res.State = StateUnavailable
@@ -1000,5 +1000,5 @@ func wbThrottleDetail(ue *UpstreamError) string {
 		return ""
 	}
 	until := time.Now().Add(time.Duration(ue.RetryAfter) * time.Second)
-	return "（" + until.Format("15:04") + " 重置）"
+	return "（" + until.Format("15:04") + " reset)"
 }

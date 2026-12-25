@@ -158,7 +158,7 @@ func traeFetchModels(ctx context.Context, acct TraeAccount) ([]ModelInfo, map[st
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, nil, &UpstreamError{Code: CodeServer,
-			Message: "TRAE 模型目录 HTTP " + itoa(resp.StatusCode) + ": " + truncate(string(raw), 200)}
+			Message: "TRAE model catalog HTTP " + itoa(resp.StatusCode) + ": " + truncate(string(raw), 200)}
 	}
 
 	var parsed struct {
@@ -194,7 +194,7 @@ func traeFetchModels(ctx context.Context, acct TraeAccount) ([]ModelInfo, map[st
 	}
 	if err := json.Unmarshal(raw, &parsed); err != nil {
 		return nil, nil, &UpstreamError{Code: CodeServer,
-			Message: "TRAE 模型目录响应无法解析: " + truncate(string(raw), 200)}
+			Message: "The TRAE model catalog response can't be parsed: " + truncate(string(raw), 200)}
 	}
 
 	seen := map[string]bool{}
@@ -251,7 +251,7 @@ func traeFetchModels(ctx context.Context, acct TraeAccount) ([]ModelInfo, map[st
 			rows = append(rows, ModelInfo{
 				ID:                 id,
 				Name:               firstNonEmptyStr(c.DisplayConfig.DisplayName, id),
-				Blurb:              "TRAE 账号渠道（字节），额度按套餐计；提示词可能被上游记录",
+				Blurb:              "TRAE account channel (ByteDance); quota is counted per plan; prompts may be logged upstream",
 				Wire:               "chat",
 				Channel:            ChannelTrae,
 				Vision:             route.Vision,
@@ -408,7 +408,7 @@ func (l *Lane) traeChat(ctx context.Context, body map[string]any, acct TraeAccou
 	}
 	if !emitted && len(toolIdx) == 0 {
 		// An HTTP 200 with no events is the SOLO equivalent of a cut stream.
-		return usage, false, &UpstreamError{Code: CodeTransport, Message: "上游未返回任何事件"}
+		return usage, false, &UpstreamError{Code: CodeTransport, Message: "The upstream returned no events"}
 	}
 	return usage, emitted, nil
 }
@@ -419,7 +419,7 @@ func (l *Lane) traePost(ctx context.Context, body map[string]any, onData func([]
 	accts := l.traeSpendable()
 	if len(accts) == 0 {
 		return nil, &UpstreamError{Code: CodeCredential,
-			Message: "还没有登录任何 TRAE 账号，请先在渠道页登录"}
+			Message: "No TRAE account is signed in yet; sign in on the Channels page first"}
 	}
 	var lastErr *UpstreamError
 	for i, acct := range accts {
@@ -433,7 +433,7 @@ func (l *Lane) traePost(ctx context.Context, body map[string]any, onData func([]
 		lastErr = uerr
 		switch uerr.Code {
 		case CodeQuota, CodeCredential:
-			l.logf("TRAE 账号 %s 不可用：%s", acct.Nickname, truncate(uerr.Message, 120))
+			l.logf("TRAE account %s is unusable: %s", acct.Nickname, truncate(uerr.Message, 120))
 		default:
 			// A request-shaped defect answers identically on every account.
 			return usage, uerr
@@ -445,7 +445,7 @@ func (l *Lane) traePost(ctx context.Context, body map[string]any, onData func([]
 	if lastErr != nil {
 		return nil, lastErr
 	}
-	return nil, &UpstreamError{Code: CodeQuota, Message: "TRAE 账号都不可用"}
+	return nil, &UpstreamError{Code: CodeQuota, Message: "Every TRAE account is unusable"}
 }
 
 // traeFinish maps the SOLO finish_reason onto the lane vocabulary.
@@ -471,7 +471,7 @@ func traeClassifyHTTP(status int, payload string) *UpstreamError {
 	msg := truncate(payload, 300)
 	switch {
 	case status == 401 || status == 403:
-		return &UpstreamError{Code: CodeCredential, Message: "TRAE 登录态失效（HTTP " + itoa(status) + "）"}
+		return &UpstreamError{Code: CodeCredential, Message: "The TRAE session expired (HTTP " + itoa(status) + "）"}
 	case status == 429:
 		return &UpstreamError{Code: CodeQuota, Message: msg, RetryAfter: 60}
 	case status == 404:

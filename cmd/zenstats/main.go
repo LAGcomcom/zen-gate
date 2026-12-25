@@ -202,10 +202,10 @@ func writeJSON(w http.ResponseWriter, v any) {
 func dashboardHTML() string { return dashHTML }
 
 const dashHTML = `<!doctype html>
-<html lang="zh"><head><meta charset="utf-8">
-<title>Zen Gate · 用户总览</title>
+<html lang="en"><head><meta charset="utf-8">
+<title>Zen Gate · user overview</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Zen Gate 本地免费模型网关 · 部署实例匿名心跳统计">
+<meta name="description" content="Zen Gate local free-model gateway · anonymous heartbeat stats from deployments">
 <link rel="icon" type="image/png" href="/logo.png">
 <style>
 :root { --bg:#141414; --panel:#1c1c1c; --panel-2:#262626; --ink:#ececec; --ink-dim:#a8a8a8; --ink-mute:#787878;
@@ -250,26 +250,26 @@ footer { margin-top:34px; display:flex; justify-content:space-between; color:var
 </style></head><body><div class="wrap">
 <header>
   <img src="/logo.png" alt="Zen Gate">
-  <div class="tt"><h1>ZEN—GATE <b>用户总览</b></h1><div class="tag">本地免费模型网关 · 部署实例统计</div></div>
-  <div class="live"><span class="dot"></span><span id="live">实时</span></div>
+  <div class="tt"><h1>ZEN—GATE <b>user overview</b></h1><div class="tag">Local free-model gateway · deployment stats</div></div>
+  <div class="live"><span class="dot"></span><span id="live">Live</span></div>
 </header>
-<div class="sub">数据来自各部署实例的匿名心跳（仅 installId / 版本 / 国家），每 6 小时上报一次，仅存于本服务器。</div>
+<div class="sub">Numbers come from the anonymous heartbeats each deployment sends (installId / version / country only), once every 6 hours, stored on this server alone.</div>
 <div class="cards">
-  <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><div><div class="v" id="c-total">—</div><div class="l">累计安装（去重实例）</div></div></div>
-  <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div><div class="v" id="c-7d">—</div><div class="l">7 日活跃实例</div></div></div>
-  <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div><div><div class="v" id="c-30d">—</div><div class="l">30 日活跃实例</div></div></div>
-  <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M20.59 13.41 12 22l-9-9V3h10l7.59 7.59a2 2 0 0 1 0 2.82z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></div><div><div class="v" id="c-ver">—</div><div class="l">在用版本数</div></div></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><div><div class="v" id="c-total">—</div><div class="l">Total installs (unique)</div></div></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div><div class="v" id="c-7d">—</div><div class="l">Active in the last 7 days</div></div></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div><div><div class="v" id="c-30d">—</div><div class="l">Active in the last 30 days</div></div></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M20.59 13.41 12 22l-9-9V3h10l7.59 7.59a2 2 0 0 1 0 2.82z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></div><div><div class="v" id="c-ver">—</div><div class="l">Versions in use</div></div></div>
 </div>
-<div class="panel"><h3>版本分布</h3><div id="p-versions"><div class="empty">加载中…</div></div></div>
-<div class="panel"><h3>国家 / 地区分布</h3><div id="p-countries"><div class="empty">加载中…</div></div></div>
-<div class="panel"><h3>最近心跳</h3><table><thead><tr><th>实例</th><th>版本</th><th>国家 / 地区</th><th>首次上线</th><th>最近心跳</th><th>上报次数</th></tr></thead><tbody id="tb"><tr><td colspan="6" class="empty">加载中…</td></tr></tbody></table></div>
-<footer><span>Zen Gate · 心跳间隔 6 小时 · 数据仅存于本服务器</span><span>每 30 秒自动刷新 · 更新于 <span id="gen">—</span></span></footer>
+<div class="panel"><h3>Version distribution</h3><div id="p-versions"><div class="empty">Loading…</div></div></div>
+<div class="panel"><h3>Country / region distribution</h3><div id="p-countries"><div class="empty">Loading…</div></div></div>
+<div class="panel"><h3>Recent heartbeats</h3><table><thead><tr><th>Instance</th><th>Version</th><th>Country / region</th><th>First seen</th><th>Last heartbeat</th><th>Pings</th></tr></thead><tbody id="tb"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div>
+<footer><span>Zen Gate · heartbeat every 6 hours · data stays on this server</span><span>Auto-refresh every 30 s · updated <span id="gen">—</span></span></footer>
 </div>
 <script>
-const f = n => new Date(n).toLocaleString("zh-CN", {hour12:false});
+const f = n => new Date(n).toLocaleString("en-US", {hour12:false});
 const ago = n => { const s = Math.max(0,(Date.now()-n)/1000);
-  if (s < 90) return "刚刚"; if (s < 3600) return Math.round(s/60)+" 分钟前";
-  if (s < 86400) return Math.round(s/3600)+" 小时前"; return Math.round(s/86400)+" 天前"; };
+  if (s < 90) return "just now"; if (s < 3600) return Math.round(s/60)+" min ago";
+  if (s < 86400) return Math.round(s/3600)+" h ago"; return Math.round(s/86400)+" d ago"; };
 const flag = cc => { cc = (cc||"").toUpperCase(); if (!/^[A-Z]{2}$/.test(cc)) return "";
   return String.fromCodePoint(...[...cc].map(c=>127397+c.charCodeAt(0))); };
 const shortId = s => (s||"").slice(0,8);
@@ -278,7 +278,7 @@ const bars = (obj, el) => {
   const max = Math.max(1, ...items.map(x=>x[1]));
   document.getElementById(el).innerHTML = items.length
     ? items.map(([k,v])=>'<div class="bar-row"><span class="nm">'+k+'</span><span class="tr"><i style="width:'+Math.round(v/max*100)+'%"></i></span><span class="ct">'+v+'</span></div>').join("")
-    : '<div class="empty">暂无数据</div>';
+    : '<div class="empty">No data yet</div>';
 };
 const refresh = () => {
   fetch("/api/stats").then(r=>r.json()).then(d=>{
@@ -294,8 +294,8 @@ const refresh = () => {
     const rows = [...list].sort((a,b)=>b.lastSeen-a.lastSeen).slice(0,50);
     document.getElementById("tb").innerHTML = rows.length ? rows.map(x=>
       '<tr><td><span class="dot"></span>'+shortId(x.installId)+"…"+'</td><td>'+ (x.version||"—") +'</td><td>'
-      + flag(x.country) +' '+ (x.country||"—") +'</td><td>'+f(x.firstSeen)+'</td><td>'+f(x.lastSeen)+'（'+ago(x.lastSeen)+'）</td><td>'+x.pings+'</td></tr>').join("")
-      : '<tr><td colspan="6" class="empty">还没有实例上线</td></tr>';
+      + flag(x.country) +' '+ (x.country||"—") +'</td><td>'+f(x.firstSeen)+'</td><td>'+f(x.lastSeen)+'('+ago(x.lastSeen)+')</td><td>'+x.pings+'</td></tr>').join("")
+      : '<tr><td colspan="6" class="empty">No instances yet</td></tr>';
   });
 };
 refresh();

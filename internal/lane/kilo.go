@@ -159,7 +159,7 @@ func BuildKiloCatalog(rows []map[string]any) []ModelInfo {
 		entries = append(entries, ModelInfo{
 			ID:                 id,
 			Name:               KiloDisplayName(row),
-			Blurb:              "Kilo 免费池模型，无需任何凭据；免费池提示词可能被上游记录，别交机密内容",
+			Blurb:              "Kilo free-pool models need no credentials; free-pool prompts may be logged upstream, so don't send anything confidential",
 			Wire:               "chat",
 			Channel:            ChannelKilo,
 			Vision:             vision,

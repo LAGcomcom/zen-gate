@@ -25,7 +25,7 @@ func splitHostPort(hostport string) (string, string, error) {
 	// colon covers the common plain case.
 	i := strings.LastIndex(hostport, ":")
 	if i <= 0 || i == len(hostport)-1 {
-		return "", "", fmt.Errorf("缺少端口: %q", hostport)
+		return "", "", fmt.Errorf("Missing port: %q", hostport)
 	}
 	return hostport[:i], hostport[i+1:], nil
 }
@@ -54,7 +54,7 @@ func shortHash(s string) string {
 func decodeAnyBase64(s string) ([]byte, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
-		return nil, fmt.Errorf("空 base64")
+		return nil, fmt.Errorf("Empty base64")
 	}
 	trimmed := strings.TrimRight(s, "=")
 	for _, enc := range []*base64.Encoding{
@@ -73,5 +73,5 @@ func decodeAnyBase64(s string) ([]byte, error) {
 			return dec, nil
 		}
 	}
-	return nil, fmt.Errorf("不是有效的 base64")
+	return nil, fmt.Errorf("Not valid base64")
 }

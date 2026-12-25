@@ -48,7 +48,7 @@ func Run(o Options) {
 		// opaque here. Close the orphan frame and live on without the
 		// embedded window.
 		destroyOrphanWebview(o.Title)
-		runFallback(o, "WebView2 环境创建失败（运行时在，窗口起不来）", true)
+		runFallback(o, "Creating the WebView2 environment failed (the runtime is there, the window won't start)", true)
 		return
 	}
 	defer w.Destroy()
@@ -99,7 +99,7 @@ func Run(o Options) {
 func newWebviewSafely(o Options) (w webview2.WebView) {
 	path, ok := usableDataPath(o.DataPath)
 	if !ok {
-		dlogf("webview 数据目录不可写，改用临时 profile: %s", o.DataPath)
+		dlogf("The webview data directory isn't writable; switching to a temporary profile: %s", o.DataPath)
 	}
 	w, reason := createWebview(path, o)
 	if w != nil {
@@ -109,13 +109,13 @@ func newWebviewSafely(o Options) (w webview2.WebView) {
 		// Retry once on a temp profile: the caller's directory may be fine at
 		// stat time and poison the environment anyway.
 		if alt, altOK := usableDataPath(""); altOK && alt != path {
-			dlogf("webview 创建失败（%s），改用临时 profile 重试: %s", reason, alt)
+			dlogf("webview creation failed (%s); retrying with a temporary profile: %s", reason, alt)
 			if w, _ := createWebview(alt, o); w != nil {
 				return w
 			}
 		}
 	}
-	dlogf("webview 创建失败: %s", reason)
+	dlogf("webview creation failed: %s", reason)
 	return nil
 }
 
@@ -125,7 +125,7 @@ func newWebviewSafely(o Options) (w webview2.WebView) {
 func createWebview(dataPath string, o Options) (v webview2.WebView, reason string) {
 	defer func() {
 		if p := recover(); p != nil {
-			reason = "内嵌窗口初始化异常（WebView2 控制器为空）"
+			reason = "Initialising the embedded window failed (the WebView2 controller is null)"
 			dlogf("webview panic: %v", p)
 			v = nil
 		}
@@ -143,7 +143,7 @@ func createWebview(dataPath string, o Options) (v webview2.WebView, reason strin
 		},
 	})
 	if v == nil {
-		return nil, "WebView2 环境创建失败"
+		return nil, "Creating the WebView2 environment failed"
 	}
 	return v, ""
 }
@@ -199,13 +199,13 @@ func bindWindowControls(w webview2.WebView, hwnd uintptr, onCloseButton func() b
 // make things worse than degrading on a bogus pre-flight.
 func embeddedDecision(version string, verr error, forced bool) (bool, string) {
 	if forced {
-		return false, "ZEN_GATE_NO_WEBVIEW2=1（手动跳过内嵌窗口）"
+		return false, "ZEN_GATE_NO_WEBVIEW2=1 (skip the embedded window by hand)"
 	}
 	if verr != nil {
 		return true, ""
 	}
 	if version == "" {
-		return false, "WebView2 Runtime 未安装"
+		return false, "The WebView2 Runtime isn't installed"
 	}
 	return true, ""
 }
@@ -236,11 +236,11 @@ func runFallback(o Options, reason string, trayStarted bool) {
 	if o.Tray == nil {
 		return // nothing hosts a quit path; let the caller tear down as before
 	}
-	dlogf("内嵌窗口不可用，改用默认浏览器打开管理页: %s", reason)
+	dlogf("The embedded window isn't usable; opening the dashboard in your default browser instead: %s", reason)
 	if !trayStarted {
 		startTray(o)
 	}
-	notify.Toast("内嵌窗口不可用", "管理页已在默认浏览器打开 · "+reason)
+	notify.Toast("The embedded window isn't usable", "The dashboard is open in your default browser · "+reason)
 	if o.URL != "" {
 		tray.Open(o.URL)
 	}

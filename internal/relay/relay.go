@@ -227,7 +227,7 @@ func endpointOf(p *store.Provider) string {
 func FetchModelCatalog(ctx context.Context, baseURL, apiKey, protocol string) ([]lane.ListingMeta, error) {
 	base := NormalizeBaseURL(baseURL)
 	if base == "" {
-		return nil, errors.New("Base URL 不能为空")
+		return nil, errors.New("Base URL can't be empty")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/models", nil)
 	if err != nil {
@@ -251,11 +251,11 @@ func FetchModelCatalog(ctx context.Context, baseURL, apiKey, protocol string) ([
 	}
 	var payload map[string]any
 	if err := json.Unmarshal(data, &payload); err != nil {
-		return nil, fmt.Errorf("响应不是 JSON 对象: %v", err)
+		return nil, fmt.Errorf("The response isn't a JSON object: %v", err)
 	}
 	rows := lane.ParseListingMeta(payload)
 	if len(rows) == 0 {
-		return nil, errors.New("模型列表为空（检查 Base URL 与 Key）")
+		return nil, errors.New("The model list is empty (check the Base URL and key)")
 	}
 	return rows, nil
 }
@@ -409,7 +409,7 @@ func Complete(ctx context.Context, t Turn, emit func(lane.Chunk)) (lane.Usage, s
 	}
 	if !result.SawFinish && (result.SawText || result.SawReasoning || result.SawToolCall) {
 		return result.Usage, "", &lane.UpstreamError{Code: lane.CodeTransport,
-			Message: "上游流在结束前被关闭"}
+			Message: "The upstream stream was closed before it finished"}
 	}
 	return result.Usage, result.Finish, nil
 }
@@ -569,10 +569,10 @@ func ProbeModel(ctx context.Context, p *store.Provider, model string) (res lane.
 	resp, err := client.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {
-			res.Detail = "已取消"
+			res.Detail = "Cancelled"
 			return res
 		}
-		res.Detail = "请求失败: " + snippet(err.Error())
+		res.Detail = "Request failed:  " + snippet(err.Error())
 		return res
 	}
 	defer resp.Body.Close()
@@ -638,7 +638,7 @@ func ProbeModel(ctx context.Context, p *store.Provider, model string) (res lane.
 							return res
 						}
 						res.State = lane.StateAvailable
-						res.Detail = "非流式应答（上游未按 SSE 回帧）"
+						res.Detail = "Non-streaming reply (the upstream didn't send SSE frames)"
 						return res
 					}
 					// An HTML page or another non-JSON body: let the
@@ -647,7 +647,7 @@ func ProbeModel(ctx context.Context, p *store.Provider, model string) (res lane.
 					res.State, res.Detail = probeStateFromError(ue)
 					return res
 				}
-				res.Detail = "上游流在数据帧之前结束"
+				res.Detail = "The upstream stream ended before the data frame"
 			}
 			break
 		}
@@ -673,7 +673,7 @@ func probeStateFromError(ue *lane.UpstreamError) (state, detail string) {
 	case lane.CodeRegion:
 		return lane.StateRegionBlock, ue.Message
 	case lane.CodeCredential:
-		return lane.StateUnavailable, "Key 无效或无权限: " + ue.Message
+		return lane.StateUnavailable, "The key is invalid or lacks permission:  " + ue.Message
 	case lane.CodeServer:
 		if ue.Unavailable {
 			return lane.StateUnavailable, ue.Message

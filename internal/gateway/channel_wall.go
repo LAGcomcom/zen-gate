@@ -104,7 +104,7 @@ func (s *Server) wallWorkBuddyRow(models map[string]int) []channelWallRow {
 		}
 	}
 	return []channelWallRow{{
-		ID: lane.ChannelWorkBuddy, Label: "WorkBuddy 账号渠道", Blurb: channelBlurb(lane.ChannelWorkBuddy),
+		ID: lane.ChannelWorkBuddy, Label: "WorkBuddy account channel", Blurb: channelBlurb(lane.ChannelWorkBuddy),
 		Login: wallLoginBrowser, Enabled: s.Store.ChannelEnabled(lane.ChannelWorkBuddy),
 		Accounts: acc, Models: models[lane.ChannelWorkBuddy], Extra: extra,
 	}}
@@ -124,7 +124,7 @@ func (s *Server) wallCodeArtsRow(models map[string]int) []channelWallRow {
 		extra = wallFirstNonEmpty(acct.UserName, acct.UserID)
 	}
 	return []channelWallRow{{
-		ID: lane.ChannelCodeArts, Label: "CodeArts 账号渠道", Blurb: channelBlurb(lane.ChannelCodeArts),
+		ID: lane.ChannelCodeArts, Label: "CodeArts account channel", Blurb: channelBlurb(lane.ChannelCodeArts),
 		Login: wallLoginBrowser, Enabled: s.Store.ChannelEnabled(lane.ChannelCodeArts),
 		Accounts: acc, Models: models[lane.ChannelCodeArts], Extra: extra,
 	}}
@@ -165,7 +165,7 @@ func (s *Server) wallQoderRow(models map[string]int) []channelWallRow {
 		break
 	}
 	return []channelWallRow{{
-		ID: lane.ChannelQoder, Label: "Qoder 账号渠道", Blurb: channelBlurb(lane.ChannelQoder),
+		ID: lane.ChannelQoder, Label: "Qoder account channel", Blurb: channelBlurb(lane.ChannelQoder),
 		Login: wallLoginBrowser, Enabled: enabled,
 		Accounts: acc, Models: qmodels, Extra: extra,
 	}}
@@ -185,7 +185,7 @@ func (s *Server) wallZCodeRow(models map[string]int) []channelWallRow {
 		}
 	}
 	return []channelWallRow{{
-		ID: lane.ChannelZCode, Label: "ZCode (智谱)", Blurb: channelBlurb(lane.ChannelZCode),
+		ID: lane.ChannelZCode, Label: "ZCode (Zhipu)", Blurb: channelBlurb(lane.ChannelZCode),
 		Login: wallLoginBrowser, Enabled: s.Store.ChannelEnabled(lane.ChannelZCode),
 		Accounts: acc, Models: models[lane.ChannelZCode], Extra: extra,
 	}}
@@ -205,7 +205,7 @@ func (s *Server) wallTraeRow(models map[string]int) []channelWallRow {
 		}
 	}
 	return []channelWallRow{{
-		ID: lane.ChannelTrae, Label: "TRAE (字节)", Blurb: channelBlurb(lane.ChannelTrae),
+		ID: lane.ChannelTrae, Label: "TRAE (ByteDance)", Blurb: channelBlurb(lane.ChannelTrae),
 		Login: wallLoginBrowser, Enabled: s.Store.ChannelEnabled(lane.ChannelTrae),
 		Accounts: acc, Models: models[lane.ChannelTrae], Extra: extra,
 	}}
@@ -242,9 +242,9 @@ func (s *Server) wallExtRows(models map[string]int) []channelWallRow {
 func channelLabel(id string) string {
 	switch id {
 	case lane.ChannelZen:
-		return "OpenCode Zen 车道"
+		return "OpenCode Zen lane"
 	case lane.ChannelKilo:
-		return "Kilo 免费池"
+		return "Kilo free pool"
 	}
 	return id
 }
@@ -255,19 +255,19 @@ func channelLabel(id string) string {
 func channelBlurb(id string) string {
 	switch id {
 	case lane.ChannelZen:
-		return "免登录免费池，按出口 IP 限额，不需要任何 Key"
+		return "Sign-in-free free pool, limited per egress IP, no key needed at all"
 	case lane.ChannelKilo:
-		return "免凭证渠道，模型在名单里即可用"
+		return "No-credential channel; any model on the list just works"
 	case lane.ChannelWorkBuddy:
-		return "CodeBuddy 账号，浏览器授权后出模型，可加多个号"
+		return "CodeBuddy account; models appear after browser authorization, and you can add several"
 	case lane.ChannelCodeArts:
-		return "华为云账号，含轮换福利模型，每日自动签到"
+		return "Huawei Cloud account, includes rotating bonus models, daily automatic check-in"
 	case lane.ChannelQoder:
-		return "Qoder 侧车托管，可加多个号，按额度轮换"
+		return "Qoder sidecar-managed, several accounts allowed, rotated by quota"
 	case lane.ChannelZCode:
-		return "智谱账号，浏览器授权后模型进目录"
+		return "Zhipu account; models enter the catalog after browser authorization"
 	case lane.ChannelTrae:
-		return "字节 TRAE 账号，浏览器授权后模型进目录"
+		return "ByteDance TRAE account; models enter the catalog after browser authorization"
 	}
 	if p, ok := lane.ExtPreset(id); ok {
 		return p.Blurb

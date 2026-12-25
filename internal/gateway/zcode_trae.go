@@ -92,7 +92,7 @@ func (s *Server) adminZCodeAccountToggle(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if !s.Lane.ZCodeSetEnabled(in.ID, in.Enabled) {
-		writeJSON(w, 404, map[string]any{"ok": false, "error": "没有这个账号"})
+		writeJSON(w, 404, map[string]any{"ok": false, "error": "There's no such account"})
 		return
 	}
 	s.Store.SetZCodeAccountEnabled(in.ID, in.Enabled)
@@ -173,7 +173,7 @@ func (s *Server) adminTraeAccountToggle(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if !s.Lane.TraeSetEnabled(in.ID, in.Enabled) {
-		writeJSON(w, 404, map[string]any{"ok": false, "error": "没有这个账号"})
+		writeJSON(w, 404, map[string]any{"ok": false, "error": "There's no such account"})
 		return
 	}
 	s.Store.SetTraeAccountEnabled(in.ID, in.Enabled)

@@ -280,10 +280,10 @@ func liveExpiry(cred Credential) time.Time {
 func (p *Pool) ImportCurrent(label string) (PoolAccount, error) {
 	cred, err := LoadCredential("")
 	if err != nil {
-		return PoolAccount{}, fmt.Errorf("未找到可用的 QoderCN/Lingma 登录缓存：%w", err)
+		return PoolAccount{}, fmt.Errorf("No usable QoderCN/Lingma sign-in cache found: %w", err)
 	}
 	if strings.TrimSpace(label) == "" {
-		label = "账号 " + shortUID(cred.UserID)
+		label = "Account " + shortUID(cred.UserID)
 	}
 	return p.Import(cred, label)
 }
@@ -311,7 +311,7 @@ func (p *Pool) Delete(id string) error {
 	p.accounts = keep
 	p.mu.Unlock()
 	if !found {
-		return errors.New("账号不存在")
+		return errors.New("Account not found")
 	}
 	_ = os.Remove(p.CredentialPath(id))
 	return nil
@@ -327,7 +327,7 @@ func (p *Pool) SetEnabled(id string, enabled bool) error {
 			return nil
 		}
 	}
-	return errors.New("账号不存在")
+	return errors.New("Account not found")
 }
 
 // MoveFirst promotes one account to the front of the pool.
@@ -342,7 +342,7 @@ func (p *Pool) MoveFirst(id string) error {
 		}
 	}
 	if idx < 0 {
-		return errors.New("账号不存在")
+		return errors.New("Account not found")
 	}
 	if idx == 0 {
 		return nil
@@ -446,7 +446,7 @@ func (p *Pool) Candidates(model string) []PoolCandidate {
 			// note it and move on.
 			p.mu.Lock()
 			a.authBad = true
-			a.lastError = "凭证文件不可读：" + err.Error()
+			a.lastError = "The credential file isn't readable: " + err.Error()
 			p.mu.Unlock()
 			continue
 		}

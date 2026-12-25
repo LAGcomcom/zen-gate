@@ -36,7 +36,7 @@ type Node struct {
 func ParseBody(body string) ([]Node, error) {
 	lines := splitLines(body)
 	if len(lines) == 0 {
-		return nil, fmt.Errorf("订阅内容为空")
+		return nil, fmt.Errorf("The subscription content is empty")
 	}
 	nodes := []Node{}
 	for _, line := range lines {
@@ -47,7 +47,7 @@ func ParseBody(body string) ([]Node, error) {
 		nodes = append(nodes, n)
 	}
 	if len(nodes) == 0 {
-		return nil, fmt.Errorf("订阅中没有可识别的节点")
+		return nil, fmt.Errorf("No recognisable node in the subscription")
 	}
 	return dedupe(nodes), nil
 }
@@ -58,20 +58,20 @@ func ParseBody(body string) ([]Node, error) {
 func FetchSubscription(ctx context.Context, client HTTPDoer, rawURL string) ([]Node, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimSpace(rawURL), nil)
 	if err != nil {
-		return nil, fmt.Errorf("订阅 URL 无效: %w", err)
+		return nil, fmt.Errorf("Invalid subscription URL: %w", err)
 	}
 	req.Header.Set("user-agent", "clash-verge/1.6.6") // some panels serve different bodies per UA
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("拉取订阅失败: %w", err)
+		return nil, fmt.Errorf("Fetching the subscription failed: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("拉取订阅失败: HTTP %d", resp.StatusCode)
+		return nil, fmt.Errorf("Fetching the subscription failed: HTTP %d", resp.StatusCode)
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 	if err != nil {
-		return nil, fmt.Errorf("读取订阅失败: %w", err)
+		return nil, fmt.Errorf("Reading the subscription failed: %w", err)
 	}
 	return ParseBody(string(data))
 }
@@ -135,7 +135,7 @@ func ParseURI(raw string) (Node, error) {
 	raw = strings.TrimSpace(raw)
 	scheme, rest, ok := strings.Cut(raw, "://")
 	if !ok {
-		return Node{}, fmt.Errorf("不是节点 URI")
+		return Node{}, fmt.Errorf("Not a node URI")
 	}
 	proto := strings.ToLower(scheme)
 	switch proto {
@@ -156,7 +156,7 @@ func ParseURI(raw string) (Node, error) {
 	case "socks", "socks5":
 		return parseUserinfoURI(raw, "socks")
 	default:
-		return Node{}, fmt.Errorf("不支持的协议 %q", scheme)
+		return Node{}, fmt.Errorf("Unsupported protocol %q", scheme)
 	}
 }
 
@@ -166,12 +166,12 @@ func ParseURI(raw string) (Node, error) {
 func parseUserinfoURI(raw, proto string) (Node, error) {
 	u, err := url.Parse(raw)
 	if err != nil {
-		return Node{}, fmt.Errorf("URI 解析失败: %w", err)
+		return Node{}, fmt.Errorf("URI parsing failed: %w", err)
 	}
 	host := u.Hostname()
 	port, _ := strconv.Atoi(u.Port())
 	if host == "" || port <= 0 {
-		return Node{}, fmt.Errorf("缺少 host/port")
+		return Node{}, fmt.Errorf("missing host/port")
 	}
 	q := u.Query()
 	ob := map[string]any{
@@ -375,11 +375,11 @@ func attachTransport(ob map[string]any, q url.Values) {
 func parseVMESS(raw, rest string) (Node, error) {
 	payload, err := decodeAnyBase64(rest)
 	if err != nil {
-		return Node{}, fmt.Errorf("vmess base64 解码失败: %w", err)
+		return Node{}, fmt.Errorf("vmess base64 decode failed: %w", err)
 	}
 	var m map[string]any
 	if err := json.Unmarshal(payload, &m); err != nil {
-		return Node{}, fmt.Errorf("vmess JSON 解析失败: %w", err)
+		return Node{}, fmt.Errorf("vmess JSON parse failed: %w", err)
 	}
 	get := func(keys ...string) string {
 		for _, k := range keys {
@@ -395,11 +395,11 @@ func parseVMESS(raw, rest string) (Node, error) {
 	host := get("add")
 	port, _ := strconv.Atoi(get("port"))
 	if host == "" || port <= 0 {
-		return Node{}, fmt.Errorf("vmess 缺少 host/port")
+		return Node{}, fmt.Errorf("vmess is missing host/port")
 	}
 	uuid := get("id")
 	if uuid == "" {
-		return Node{}, fmt.Errorf("vmess 缺少 uuid")
+		return Node{}, fmt.Errorf("vmess is missing uuid")
 	}
 	ob := map[string]any{
 		"tag":         "",
@@ -458,13 +458,13 @@ func parseSS(raw string) (Node, error) {
 	if !strings.Contains(body, "@") {
 		dec, err := decodeAnyBase64(body)
 		if err != nil {
-			return Node{}, fmt.Errorf("ss legacy base64 解码失败: %w", err)
+			return Node{}, fmt.Errorf("ss legacy base64 decode failed: %w", err)
 		}
 		body = string(dec)
 	}
 	userinfo, hostport, ok := strings.Cut(body, "@")
 	if !ok {
-		return Node{}, fmt.Errorf("ss 缺少 @")
+		return Node{}, fmt.Errorf("ss is missing @")
 	}
 	// SIP002 userinfo is websafe base64 of "method:password"; some generators
 	// emit it plain.
@@ -472,11 +472,11 @@ func parseSS(raw string) (Node, error) {
 	if !ok {
 		dec, err := decodeAnyBase64(userinfo)
 		if err != nil {
-			return Node{}, fmt.Errorf("ss 凭据解码失败: %w", err)
+			return Node{}, fmt.Errorf("Decoding the ss credential failed: %w", err)
 		}
 		method, password, ok = splitUserPass(string(dec))
 		if !ok {
-			return Node{}, fmt.Errorf("ss 凭据缺少 method:password")
+			return Node{}, fmt.Errorf("The ss credential is missing method:password")
 		}
 	}
 	host, portStr, err := splitHostPort(hostport)

@@ -49,7 +49,7 @@ func readJSONMap(path string) (map[string]any, error) {
 	}
 	doc := map[string]any{}
 	if err := json.Unmarshal(data, &doc); err != nil {
-		return nil, fmt.Errorf("无法解析 %s（%w）；为避免破坏未知格式，拒绝写入", filepath.Base(path), err)
+		return nil, fmt.Errorf("Can't parse %s (%w); refusing to write so an unknown format isn't broken", filepath.Base(path), err)
 	}
 	return doc, nil
 }
@@ -66,19 +66,19 @@ type crush struct{}
 func newCrush() *crush { return &crush{} }
 
 func (c *crush) Meta() (string, string, string) {
-	return "crush", "Crush (Charm)", "~/.config/crush/crush.json 注入 openai-compat provider"
+	return "crush", "Crush (Charm)", "~/.config/crush/crush.json: injects an openai-compat provider"
 }
 
 func (c *crush) configPath() string { return homePath(".config", "crush", "crush.json") }
 
 func (c *crush) Detect() (bool, string, string) {
 	if fileExists(c.configPath()) {
-		return true, "", "检测到 crush.json"
+		return true, "", "crush.json detected"
 	}
 	if _, err := os.Stat(homePath(".config", "crush")); err == nil {
-		return true, "", "检测到 Crush 配置目录（crush.json 尚未创建）"
+		return true, "", "Detected the Crush config directory (crush.json not created yet)"
 	}
-	return false, "", "未检测到 Crush"
+	return false, "", "Crush not detected"
 }
 
 func (c *crush) isEnabled(doc map[string]any) bool {
@@ -161,7 +161,7 @@ type chatbox struct{}
 func newChatBox() *chatbox { return &chatbox{} }
 
 func (c *chatbox) Meta() (string, string, string) {
-	return "chatbox", "ChatBox", "用户数据目录下 ChatBox/chatbox.config.json 注入 openai 渠道"
+	return "chatbox", "ChatBox", "ChatBox/chatbox.config.json in the user data directory: injects an openai channel"
 }
 
 func (c *chatbox) configPath() string {
@@ -170,12 +170,12 @@ func (c *chatbox) configPath() string {
 
 func (c *chatbox) Detect() (bool, string, string) {
 	if fileExists(c.configPath()) {
-		return true, "", "检测到 chatbox.config.json"
+		return true, "", "chatbox.config.json detected"
 	}
 	if fileExists(appDataDir("ChatBox")) {
-		return true, "", "检测到 ChatBox 数据目录（配置尚未生成，先启动一次 ChatBox）"
+		return true, "", "Detected the ChatBox data directory (config not created yet; start ChatBox once)"
 	}
-	return false, "", "未检测到 ChatBox"
+	return false, "", "ChatBox not detected"
 }
 
 func (c *chatbox) IsEnabled() (bool, string, error) {
@@ -259,19 +259,19 @@ const aiderMarkerEnd = "# <<< zen-gate managed block"
 func newAider() *aider { return &aider{} }
 
 func (a *aider) Meta() (string, string, string) {
-	return "aider", "Aider", "~/.aider.conf.yml 注入 openai-api-base/key（模型用 /model openai/<id> 选择）"
+	return "aider", "Aider", "~/.aider.conf.yml: injects openai-api-base/key (pick models with /model openai/<id>)"
 }
 
 func (a *aider) configPath() string { return homePath(".aider.conf.yml") }
 
 func (a *aider) Detect() (bool, string, string) {
 	if fileExists(a.configPath()) {
-		return true, "", "检测到 .aider.conf.yml"
+		return true, "", ".aider.conf.yml detected"
 	}
 	if fileExists(homePath(".aider")) || fileExists(homePath(".aider.conf.yml")) {
-		return true, "", "检测到 Aider 配置"
+		return true, "", "Aider config detected"
 	}
-	return false, "", "未检测到 Aider"
+	return false, "", "Aider not detected"
 }
 
 func (a *aider) IsEnabled() (bool, string, error) {
@@ -344,7 +344,7 @@ type qwenCode struct{}
 func newQwenCode() *qwenCode { return &qwenCode{} }
 
 func (q *qwenCode) Meta() (string, string, string) {
-	return "qwen", "Qwen Code", "~/.qwen/settings.json modelProviders + ~/.qwen/.env 凭据"
+	return "qwen", "Qwen Code", "~/.qwen/settings.json modelProviders plus credentials in ~/.qwen/.env"
 }
 
 func (q *qwenCode) settingsPath() string { return homePath(".qwen", "settings.json") }
@@ -352,12 +352,12 @@ func (q *qwenCode) envPath() string      { return homePath(".qwen", ".env") }
 
 func (q *qwenCode) Detect() (bool, string, string) {
 	if fileExists(q.settingsPath()) {
-		return true, "", "检测到 settings.json"
+		return true, "", "settings.json detected"
 	}
 	if fileExists(homePath(".qwen")) {
-		return true, "", "检测到 ~/.qwen（settings.json 尚未创建）"
+		return true, "", "Detected ~/.qwen (settings.json not created yet)"
 	}
-	return false, "", "未检测到 Qwen Code"
+	return false, "", "Qwen Code not detected"
 }
 
 func (q *qwenCode) IsEnabled() (bool, string, error) {
@@ -471,19 +471,19 @@ type continueIDE struct{}
 func newContinueIDE() *continueIDE { return &continueIDE{} }
 
 func (c *continueIDE) Meta() (string, string, string) {
-	return "continue", "Continue (VS Code)", "~/.continue/config.yaml 注入 models 块（已有 models 时转为手动指引）"
+	return "continue", "Continue (VS Code)", "~/.continue/config.yaml: injects a models block (when models already exist it turns into manual instructions)"
 }
 
 func (c *continueIDE) configPath() string { return homePath(".continue", "config.yaml") }
 
 func (c *continueIDE) Detect() (bool, string, string) {
 	if fileExists(c.configPath()) {
-		return true, "", "检测到 config.yaml"
+		return true, "", "config.yaml detected"
 	}
 	if fileExists(homePath(".continue")) {
-		return true, "", "检测到 ~/.continue"
+		return true, "", "Detected ~/.continue"
 	}
-	return false, "", "未检测到 Continue"
+	return false, "", "Continue not detected"
 }
 
 func (c *continueIDE) hasModelsBlock(data string) bool {
@@ -510,7 +510,7 @@ func (c *continueIDE) Enable(o Options) error {
 	path := c.configPath()
 	data, _ := os.ReadFile(path)
 	if data != nil && c.hasModelsBlock(string(data)) {
-		return fmt.Errorf("config.yaml 已存在 models 配置，自动注入可能与现有结构冲突；请在 Continue 设置里手动添加 OpenAI provider（Base URL + Key）")
+		return fmt.Errorf("config.yaml already has a models block, so automatic injection may clash with the existing structure; add an OpenAI provider by hand in Continue's settings (Base URL + key)")
 	}
 	if data != nil {
 		_, _ = backupFile("continue", path, data)

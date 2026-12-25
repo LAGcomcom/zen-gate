@@ -38,11 +38,11 @@ import (
 // line. Only 3 matters in practice; the rest are here so a diagnostic never has
 // to be a bare number.
 var zoneNames = map[string]string{
-	"0": "本地计算机",
-	"1": "内网",
-	"2": "受信任站点",
+	"0": "Local machine",
+	"1": "Intranet",
+	"2": "Trusted sites",
 	"3": "Internet",
-	"4": "受限制站点",
+	"4": "Restricted sites",
 }
 
 // unblockStartup clears the download zone stream from this executable's folder
@@ -58,7 +58,7 @@ func unblockStartup(logger *logx.Logger) {
 	}
 	for _, t := range res.Scanned {
 		if t.Err != nil {
-			logger.Debugf("解除锁定失败 %s: %v", filepath.Base(t.Path), t.Err)
+			logger.Debugf("Releasing the lock failed %s: %v", filepath.Base(t.Path), t.Err)
 			continue
 		}
 		if !t.Cleared {
@@ -69,9 +69,9 @@ func unblockStartup(logger *logx.Logger) {
 			zone = name
 		}
 		if zone == "" {
-			zone = "未知来源"
+			zone = "Unknown source"
 		}
-		logger.Infof("已解除下载锁定（%s）：%s ——下次双击不再弹 SmartScreen", zone, filepath.Base(t.Path))
+		logger.Infof("Download lock released (%s): %s — the next double-click won't trigger SmartScreen", zone, filepath.Base(t.Path))
 	}
 }
 
@@ -122,10 +122,10 @@ func main() {
 		fmt.Println("open store:", err)
 		// Same silent-exit class as the bind failure (issue #44): a corrupt or
 		// unwritable data dir otherwise looks like a dead double-click.
-		window.FatalAlert("Zen Gate 无法启动",
-			fmt.Sprintf("读取数据目录失败：%v\n\n"+
-				"如果 %%APPDATA%%\\zen-gate（Windows）/ ~/.config/zen-gate 下的 config.json 损坏，\n"+
-				"修复或删除该目录后重试。", err))
+		window.FatalAlert("Zen Gate can't start",
+			fmt.Sprintf("Reading the data directory failed: %v\n\n"+
+				"If config.json under %%APPDATA%%\\zen-gate (Windows) / ~/.config/zen-gate is corrupt,\n"+
+				"Fix or delete that directory and try again.", err))
 		os.Exit(1)
 	}
 	logger := logx.New(st.Home)
@@ -151,7 +151,7 @@ func main() {
 	// Headless second instances (dev/test against a separate ZEN_GATE_HOME)
 	// opt in via ZEN_GATE_ALLOW_MULTI; the tray app keeps the single-instance
 	// guarantee.
-	if os.Getenv("ZEN_GATE_ALLOW_MULTI") == "" && !window.AcquireSingleInstance(`Local\zen-gate-instance`, "Zen Gate · 本地免费模型网关") {
+	if os.Getenv("ZEN_GATE_ALLOW_MULTI") == "" && !window.AcquireSingleInstance(`Local\zen-gate-instance`, "Zen Gate · local free-model gateway") {
 		logger.Infof("second launch: focused the running instance instead")
 		return
 	}
@@ -168,16 +168,16 @@ func main() {
 	// dumps — trim them to the recommended picks so the 模型 page shows only
 	// what was actually chosen.
 	if n := gateway.MigrateProviderSelections(st); n > 0 {
-		logger.Infof("已按推荐列表精简 %d 个自定义供应商的模型（旧版保存了整个目录）", n)
+		logger.Infof("Trimmed the custom provider models to the recommended list for %d providers (the old version saved the whole catalog)", n)
 	}
 	update.CleanupBackup() // remove the previous binary left by 一键更新
 	// Which binary this is matters in a container: a GUI build has no tray to
 	// fail without, but a headless one silently has no window at all, so the log
 	// line names the flavour instead of leaving an operator to guess.
 	if headlessBuild {
-		logger.Infof("zen-gate %s 启动 (无头构建, port %d, proxy %s)", gateway.Version, cfg.Port, cfg.ProxyMode)
+		logger.Infof("zen-gate %s started (headless build, port %d, proxy %s)", gateway.Version, cfg.Port, cfg.ProxyMode)
 	} else {
-		logger.Infof("zen-gate %s 启动 (port %d, proxy %s)", gateway.Version, cfg.Port, cfg.ProxyMode)
+		logger.Infof("zen-gate %s started (port %d, proxy %s)", gateway.Version, cfg.Port, cfg.ProxyMode)
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -277,7 +277,7 @@ func main() {
 				if err == nil {
 					break
 				}
-				logger.Errorf("订阅轮询启动失败(第 %d 次): %v", attempt, err)
+				logger.Errorf("Starting subscription rotation failed (attempt %d): %v", attempt, err)
 				if !st.Config().SubsEnabled {
 					return
 				}
@@ -290,7 +290,7 @@ func main() {
 			if st.Config().ProxyMode == "rotate" {
 				lane.SetProxy("rotate", "")
 				lane.SetRotator(mgr)
-				logger.Infof("订阅轮询已启动(%d 个健康节点)", mgr.Healthy())
+				logger.Infof("Subscription rotation started (%d healthy nodes)", mgr.Healthy())
 			}
 		}()
 	}
@@ -344,21 +344,21 @@ func main() {
 	gw.SetAutostartState(agents.AutostartEnabled)
 
 	stateText := func(s string) string {
-		return map[string]string{lane.StateAvailable: "可用", lane.StateUnknown: "未知",
-			lane.StateThrottled: "暂时限流·可重试", lane.StateRegionBlock: "地区受限",
-			lane.StateUnavailable: "不可用"}[s]
+		return map[string]string{lane.StateAvailable: "Available", lane.StateUnknown: "Unknown",
+			lane.StateThrottled: "temporarily rate limited, retryable", lane.StateRegionBlock: "Region blocked",
+			lane.StateUnavailable: "Unavailable"}[s]
 	}
 	ln.OnProbeEdge = func(model, from, to string) {
 		if model == "" {
-			logger.Warnf("免费车道整轮 429 限额，探测进入指数退避")
+			logger.Warnf("The whole free lane hit the 429 limit; probing backs off exponentially")
 			if windowHidden {
-				notify.Toast("免费车道已达限额", "本轮探测全部 429，稍后自动恢复")
+				notify.Toast("The free lane has hit its limit", "Every probe this round returned 429; it recovers automatically later")
 			}
 			return
 		}
-		logger.Infof("模型状态变化: %s %s → %s", model, stateText(from), stateText(to))
+		logger.Infof("Model state changed: %s %s → %s", model, stateText(from), stateText(to))
 		if windowHidden {
-			notify.Toast("模型状态变化", fmt.Sprintf("%s: %s → %s", model, stateText(from), stateText(to)))
+			notify.Toast("Model state change", fmt.Sprintf("%s: %s → %s", model, stateText(from), stateText(to)))
 		}
 	}
 
@@ -375,7 +375,7 @@ func main() {
 		// propagates rule-shape fixes (issue #27's fuller ZCode specs) to
 		// agents enabled under an earlier build.
 		if n := reg.ResyncEnabled(); n > 0 {
-			logger.Infof("模型清单更新，已重新注入 %d 个已开启 Agent 的配置", n)
+			logger.Infof("The model list updated; re-injected the config of %d enabled agents", n)
 		}
 	}
 	ln.OnChange = syncEndpoints
@@ -390,16 +390,16 @@ func main() {
 		runWBDaily := func() {
 			if ran, err := ln.WorkBuddyDailyActivity(ctx); ran {
 				if err != nil {
-					logger.Infof("WorkBuddy 每日活跃未完成（下个小时重试）: %v", err)
+					logger.Infof("WorkBuddy daily activity didn't finish (retrying next hour): %v", err)
 				} else {
-					logger.Infof("WorkBuddy 每日活跃已完成")
+					logger.Infof("WorkBuddy daily activity finished")
 				}
 			}
 			if ran, err := ln.WorkBuddyDailyCheckin(ctx); ran {
 				if err != nil {
-					logger.Infof("WorkBuddy 国内版签到未完成（下个小时重试）: %v", err)
+					logger.Infof("WorkBuddy CN edition check-in didn't finish (retrying next hour): %v", err)
 				} else {
-					logger.Infof("WorkBuddy 国内版每日签到已完成")
+					logger.Infof("WorkBuddy CN edition daily check-in finished")
 				}
 			}
 		}
@@ -426,10 +426,10 @@ func main() {
 				return
 			}
 			if err != nil {
-				logger.Infof("CodeArts 每日签到未完成（下个小时重试）: %v", err)
+				logger.Infof("CodeArts daily check-in didn't finish (retrying next hour): %v", err)
 				return
 			}
-			logger.Infof("CodeArts 每日签到已完成")
+			logger.Infof("CodeArts daily check-in finished")
 		}
 		runCACheckin()
 		t := time.NewTicker(time.Hour)
@@ -455,10 +455,10 @@ func main() {
 		// stale process — is "double-click does nothing" (issue #44). Block on a
 		// native error box so the user reads the port and the way out before the
 		// process exits.
-		window.FatalAlert("Zen Gate 无法启动",
-			fmt.Sprintf("端口 %d 绑定失败：%v\n\n"+
-				"常见原因：端口被其他程序占用、做过端口转发，或残留了一个 zen-gate 进程。\n"+
-				"可以先在命令行用 zen-gate.exe --port 18787 换一个端口启动，或在任务管理器结束残留进程。",
+		window.FatalAlert("Zen Gate can't start",
+			fmt.Sprintf("Binding port %d failed: %v\n\n"+
+				"Common causes: the port is taken by another program, port forwarding is set up, or a zen-gate process is still running.\n"+
+				"You can start it on another port from the command line with zen-gate.exe --port 18787, or end the leftover process in Task Manager.",
 				cfg.Port, err))
 		os.Exit(1)
 	}
@@ -470,13 +470,13 @@ func main() {
 	// external qodercn-gateway the user runs themselves keeps serving.
 	qoderHub, qoderHubErr := qoderhub.Start()
 	if qoderHubErr != nil {
-		logger.Infof("内置 Qoder 网关未启动: %v", qoderHubErr)
+		logger.Infof("The built-in Qoder gateway isn't running: %v", qoderHubErr)
 	} else {
-		logger.Infof("内置 Qoder 网关就绪 (127.0.0.1:8095)")
+		logger.Infof("The built-in Qoder gateway is ready (127.0.0.1:8095)")
 	}
 
 	if lan := gw.LANBaseURL(); lan != "" {
-		logger.Infof("局域网 API 可用: %s", lan)
+		logger.Infof("LAN API available: %s", lan)
 	}
 
 	// periodic stats flush
@@ -511,9 +511,9 @@ func main() {
 		}
 		gw.SetUpdateState(has, ver, url)
 		if has && cfg.LastVersion != ver {
-			logger.Infof("发现新版本 %s (当前 %s)", ver, gateway.Version)
+			logger.Infof("New version %s found (current %s)", ver, gateway.Version)
 			if windowHidden {
-				notify.Toast("Zen Gate 有新版本 "+ver, "当前 "+gateway.Version+" · 打开管理页查看下载链接")
+				notify.Toast("A new Zen Gate version is available "+ver, "Current "+gateway.Version+" · open the dashboard for the download link")
 			}
 			st.Mutate(func(c *store.Config) { c.LastVersion = ver })
 			_ = st.Save()
@@ -547,12 +547,12 @@ func main() {
 		}
 		items, err := announce.Fetch(ctx, feed, lane.Client())
 		if err != nil {
-			logger.Warnf("公告拉取失败: %v", err)
+			logger.Warnf("Fetching announcements failed: %v", err)
 			return
 		}
 		gw.SetAnnouncements(items)
 		if len(items) > 0 {
-			logger.Infof("公告已更新: %d 条生效中", len(items))
+			logger.Infof("Announcements updated: %d active", len(items))
 		}
 	}
 	gw.SetAnnouncementPull(pullAnnouncements)
@@ -634,7 +634,7 @@ func main() {
 	// requires both objects on that one thread.
 
 	window.Run(window.Options{
-		Title:    "Zen Gate · 本地免费模型网关",
+		Title:    "Zen Gate · local free-model gateway",
 		URL:      dashURL,
 		DataPath: st.Home + string(os.PathSeparator) + "webview",
 		Width:    1160,
@@ -680,7 +680,7 @@ func main() {
 				if mainHwnd != 0 {
 					window.HideWindow(mainHwnd)
 				}
-				logger.Infof("窗口已最小化到托盘")
+				logger.Infof("The window is minimised to the tray")
 				return false
 			}
 			return true
@@ -693,7 +693,7 @@ func main() {
 	mgr.Stop()
 	qoderHub.Stop()
 	_ = st.FlushStats()
-	logger.Infof("zen-gate 已退出")
+	logger.Infof("zen-gate has exited")
 }
 
 // quotaNotesFromStore converts persisted quota notes back into the lane's
@@ -736,7 +736,7 @@ func trayStatus(st *store.Store, ln *lane.Lane) string {
 	if d, ok := days[today]; ok {
 		tok = d.Output
 	}
-	return fmt.Sprintf("运行中 · 今日输出 %d tok · %d 模型可用", tok, len(ln.ServableModels()))
+	return fmt.Sprintf("Running · %d tok output today · %d models available", tok, len(ln.ServableModels()))
 }
 
 // writeCrash appends a panic value and the full goroutine stack to crash.log.

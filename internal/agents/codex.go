@@ -73,7 +73,7 @@ type codexCatalog struct {
 func newCodex() *codex { return &codex{} }
 
 func (c *codex) Meta() (string, string, string) {
-	return "codex", "Codex CLI / 桌面版", "~/.codex/config.toml 注入 provider 与模型目录（wire_api=responses）"
+	return "codex", "Codex CLI / desktop", "~/.codex/config.toml: injects the provider and model catalog (wire_api=responses)"
 }
 
 func (c *codex) configPath() string { return homePath(".codex", "config.toml") }
@@ -83,12 +83,12 @@ func (c *codex) catalogPath() string {
 
 func (c *codex) Detect() (bool, string, string) {
 	if _, err := os.Stat(c.configPath()); err == nil {
-		return true, "", "检测到 config.toml"
+		return true, "", "config.toml detected"
 	}
 	if _, err := os.Stat(homePath(".codex")); err == nil {
-		return true, "", "检测到 ~/.codex（config.toml 尚未创建）"
+		return true, "", "Detected ~/.codex (config.toml not created yet)"
 	}
-	return false, "", "未检测到 Codex"
+	return false, "", "Codex not detected"
 }
 
 func (c *codex) IsEnabled() (bool, string, error) {
@@ -108,7 +108,7 @@ func (c *codex) block(o Options) string {
 	// model_catalog_json (top of file) is the verified offline path.
 	return fmt.Sprintf(`%s
 [model_providers.zen_gate]
-name = "Zen Gate 免费模型"
+name = "Zen Gate free models"
 base_url = "%s"
 wire_api = "responses"
 requires_openai_auth = true
@@ -123,12 +123,12 @@ func catalogJSON(o Options, def string) ([]byte, error) {
 	cat := codexCatalog{Models: []codexCatalogModel{}}
 	for _, m := range o.Models {
 		levels := []codexLevel{
-			{Effort: "low", Description: "轻量，最省额度"},
-			{Effort: "medium", Description: "均衡"},
-			{Effort: "high", Description: "深思"},
+			{Effort: "low", Description: "Light, spends the least quota"},
+			{Effort: "medium", Description: "Balanced"},
+			{Effort: "high", Description: "Deep"},
 		}
 		if !m.Reasoning {
-			levels = []codexLevel{{Effort: "medium", Description: "默认"}}
+			levels = []codexLevel{{Effort: "medium", Description: "Default"}}
 		}
 		mods := []string{"text"}
 		if m.Vision {
@@ -144,7 +144,7 @@ func catalogJSON(o Options, def string) ([]byte, error) {
 		if m.RegionSensitive {
 			pri = 10
 		}
-		desc := "Zen Gate 免费车道模型"
+		desc := "Zen Gate free-lane models"
 		if m.Blurb != "" {
 			desc = m.Blurb
 		}

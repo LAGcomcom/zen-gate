@@ -48,7 +48,7 @@ func newWorkBuddyAI() *workBuddy {
 }
 
 func (w *workBuddy) Meta() (string, string, string) {
-	return w.id, w.name, filepath.Join("~", w.dirName, "models.json") + " 注入自定义模型（CodeBuddy 内核，保存后自动热加载）"
+	return w.id, w.name, filepath.Join("~", w.dirName, "models.json") + " Injects custom models (CodeBuddy core; hot-reloads after saving)"
 }
 
 func (w *workBuddy) configDir() string {
@@ -65,7 +65,7 @@ func (w *workBuddy) configPath() string {
 func (w *workBuddy) Detect() (bool, string, string) {
 	dir := w.configDir()
 	if _, err := os.Stat(dir); err != nil {
-		return false, "", "未检测到 " + w.name
+		return false, "", "Not detected " + w.name
 	}
 	version := ""
 	if data, err := os.ReadFile(filepath.Join(dir, "last-launch.json")); err == nil {
@@ -76,9 +76,9 @@ func (w *workBuddy) Detect() (bool, string, string) {
 			version = launch.Version
 		}
 	}
-	detail := "检测到 ~/" + w.dirName
+	detail := "Detected ~/" + w.dirName
 	if _, err := os.Stat(w.configPath()); err != nil {
-		detail = "检测到 ~/" + w.dirName + "（models.json 尚未创建）"
+		detail = "Detected ~/" + w.dirName + "(models.json not created yet)"
 	}
 	return true, version, detail
 }
@@ -108,7 +108,7 @@ func (w *workBuddy) read() (map[string]any, error) {
 func parseModelsDoc(data []byte) (map[string]any, error) {
 	var raw any
 	if err := json.Unmarshal(data, &raw); err != nil {
-		return nil, fmt.Errorf("models.json 无法解析（%w）；zen-gate 拒绝写入", err)
+		return nil, fmt.Errorf("models.json can't be parsed (%w); zen-gate refuses to write", err)
 	}
 	if _, ok := raw.([]any); ok {
 		return map[string]any{}, nil

@@ -398,15 +398,15 @@ func summarizeCredentialLoadAttempts(attempts []credentialLoadAttempt) string {
 	}
 
 	parts := []string{
-		fmt.Sprintf("未找到可用的 QoderCN/Lingma 登录缓存或缓存格式不兼容（已检查 %d 个候选位置）", len(attempts)),
+		fmt.Sprintf("No usable QoderCN/Lingma sign-in cache was found, or its format isn't compatible (checked %d candidate locations)", len(attempts)),
 	}
 	if missingCount > 0 {
-		parts = append(parts, fmt.Sprintf("%d 个位置不存在登录缓存", missingCount))
+		parts = append(parts, fmt.Sprintf("%d locations have no sign-in cache", missingCount))
 	}
 	if len(invalidSamples) > 0 {
-		parts = append(parts, "不兼容缓存示例："+strings.Join(invalidSamples, "; "))
+		parts = append(parts, "Incompatible cache example: "+strings.Join(invalidSamples, "; "))
 	}
-	parts = append(parts, "请确认 QoderCN/Lingma 已启动并登录；如需完整候选路径，请设置 QODERCN_VERBOSE_CREDENTIAL_ERRORS=1 后重试")
+	parts = append(parts, "Check that QoderCN/Lingma is running and signed in; for the full candidate path set QODERCN_VERBOSE_CREDENTIAL_ERRORS=1 and retry")
 	return strings.Join(parts, "；")
 }
 

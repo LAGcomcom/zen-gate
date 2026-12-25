@@ -40,7 +40,7 @@ func ensureKillJob() (windows.Handle, error) {
 	}
 	h, err := windows.CreateJobObject(nil, nil)
 	if err != nil {
-		return 0, fmt.Errorf("创建回收作业: %w", err)
+		return 0, fmt.Errorf("Creating the cleanup job: %w", err)
 	}
 	info := windows.JOBOBJECT_EXTENDED_LIMIT_INFORMATION{}
 	info.BasicLimitInformation.LimitFlags = windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
@@ -48,7 +48,7 @@ func ensureKillJob() (windows.Handle, error) {
 		windows.JobObjectExtendedLimitInformation,
 		uintptr(unsafe.Pointer(&info)), uint32(unsafe.Sizeof(info))); err != nil {
 		windows.CloseHandle(h)
-		return 0, fmt.Errorf("设置回收作业: %w", err)
+		return 0, fmt.Errorf("Setting the cleanup job: %w", err)
 	}
 	killJobHnd = h
 	return h, nil
@@ -68,11 +68,11 @@ func tieToParent(p *os.Process) error {
 		windows.PROCESS_SET_QUOTA|windows.PROCESS_CREATE_PROCESS|windows.PROCESS_TERMINATE,
 		false, uint32(p.Pid))
 	if err != nil {
-		return fmt.Errorf("打开侧车进程: %w", err)
+		return fmt.Errorf("Opening the sidecar process: %w", err)
 	}
 	defer windows.CloseHandle(h)
 	if err := windows.AssignProcessToJobObject(job, h); err != nil {
-		return fmt.Errorf("把侧车并入回收作业: %w", err)
+		return fmt.Errorf("Adding the sidecar to the cleanup job: %w", err)
 	}
 	return nil
 }
@@ -88,7 +88,7 @@ func killJobHandle() (windows.Handle, bool) {
 func runningImage(pid int) (string, error) {
 	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
 	if err != nil {
-		return "", fmt.Errorf("进程 %d 不存在", pid)
+		return "", fmt.Errorf("Process %d doesn't exist", pid)
 	}
 	defer windows.CloseHandle(h)
 	buf := make([]uint16, windows.MAX_PATH+1)
@@ -96,7 +96,7 @@ func runningImage(pid int) (string, error) {
 	ret, _, errno := procQueryFullProcessImageName.Call(
 		uintptr(h), 0, uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&size)))
 	if ret == 0 {
-		return "", fmt.Errorf("查询进程 %d 的可执行路径: %v", pid, errno)
+		return "", fmt.Errorf("Looking up the executable path of process %d: %v", pid, errno)
 	}
 	return windows.UTF16ToString(buf[:size]), nil
 }
@@ -104,11 +104,11 @@ func runningImage(pid int) (string, error) {
 func terminatePID(pid int) error {
 	h, err := windows.OpenProcess(windows.PROCESS_TERMINATE, false, uint32(pid))
 	if err != nil {
-		return fmt.Errorf("打开进程 %d: %w", pid, err)
+		return fmt.Errorf("Opening process %d: %w", pid, err)
 	}
 	defer windows.CloseHandle(h)
 	if err := windows.TerminateProcess(h, 1); err != nil {
-		return fmt.Errorf("终止进程 %d: %w", pid, err)
+		return fmt.Errorf("Terminating process %d: %w", pid, err)
 	}
 	return nil
 }

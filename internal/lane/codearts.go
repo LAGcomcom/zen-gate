@@ -185,9 +185,9 @@ func caFetchModels(a CAAccount) ([]ModelInfo, error) {
 
 func caBlurb(benefit bool) string {
 	if benefit {
-		return "华为云 CodeArts 限时福利模型（免费套餐），提示词可能被上游记录。"
+		return "Huawei Cloud CodeArts limited-time bonus models (free plan); prompts may be logged upstream."
 	}
-	return "华为云 CodeArts 免费模型，提示词可能被上游记录。"
+	return "Huawei Cloud CodeArts free models; prompts may be logged upstream."
 }
 
 // caIsBenefit reports whether one catalog id needs the maas_type: benefit
@@ -249,7 +249,7 @@ func classifyCodeArts(err error) *UpstreamError {
 	}
 	switch {
 	case pe.Status == 401 || pe.Status == 403:
-		return &UpstreamError{Code: CodeCredential, Message: "CodeArts 登录态失效（上游 " + strconv.Itoa(pe.Status) + "）"}
+		return &UpstreamError{Code: CodeCredential, Message: "The CodeArts session expired (upstream " + strconv.Itoa(pe.Status) + "）"}
 	case pe.Status == 429:
 		return &UpstreamError{Code: CodeQuota, Message: truncate(pe.Message, 300), RetryAfter: 60}
 	case pe.Status == 400 || pe.Status == 404:

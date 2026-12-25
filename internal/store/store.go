@@ -299,13 +299,13 @@ const quotaEpisodeTTL = 14 * 24 * time.Hour
 // own published listing, which beats the AI tagger, which beats the name
 // heuristics baked into the binary.
 const (
-	TagSourceProbe   = "实测"
-	TagSourceListing = "上游声明"
-	TagSourceAI      = "AI标注"
-	TagSourceHeuris  = "规则"
+	TagSourceProbe   = "Measured"
+	TagSourceListing = "Upstream declared"
+	TagSourceAI      = "AI tagged"
+	TagSourceHeuris  = "Rule"
 	// TagSourceUnknown is not a source: it marks a model no rule and no
 	// measurement has a verdict for, so the UI shows a claim-free badge.
-	TagSourceUnknown = "未标注"
+	TagSourceUnknown = "Untagged"
 )
 
 // ModelTag is one model's capability verdict from an external source (AI
@@ -729,7 +729,7 @@ func (s *Store) Replace(cfg Config) {
 }
 
 // MaskedValue stands in for a credential in an export meant for sharing.
-const MaskedValue = "‹已隐去›"
+const MaskedValue = "‹redacted›"
 
 // Masked returns the config with every credential replaced by MaskedValue: the
 // gateway key, the per-agent keys, each provider's API key, and the

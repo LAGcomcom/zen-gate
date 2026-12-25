@@ -70,7 +70,7 @@ func recheckNegative(ctx context.Context, m ModelInfo, r ProbeResult, probe func
 			break
 		}
 		EmitProbeStep(ctx, PhaseRequest, StepRunning, 0,
-			fmt.Sprintf("换个出口复核 %d/%d", i+1, probeRechecks))
+			fmt.Sprintf("re-checking from another egress %d/%d", i+1, probeRechecks))
 		rr := probe(ctx, m)
 		if rr.State == StateAvailable {
 			return rr

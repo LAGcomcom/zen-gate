@@ -161,7 +161,7 @@ func (l *Lane) ZCodeLoginStart(provider string) (string, error) {
 	client := &http.Client{Timeout: 30 * time.Second, Transport: laneHTTP.Transport}
 	resp, err := client.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("无法连接 ZCode 授权服务：%v", err)
+		return "", fmt.Errorf("Can't reach the ZCode authorization service: %v", err)
 	}
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
@@ -169,7 +169,7 @@ func (l *Lane) ZCodeLoginStart(provider string) (string, error) {
 		return "", err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return "", fmt.Errorf("授权初始化失败（HTTP %d）：%s", resp.StatusCode, truncate(string(raw), 200))
+		return "", fmt.Errorf("Authorization init failed (HTTP %d): %s", resp.StatusCode, truncate(string(raw), 200))
 	}
 	var parsed struct {
 		Code int    `json:"code"`
@@ -181,13 +181,13 @@ func (l *Lane) ZCodeLoginStart(provider string) (string, error) {
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(raw, &parsed); err != nil {
-		return "", fmt.Errorf("授权初始化响应不是 JSON：%s", truncate(string(raw), 200))
+		return "", fmt.Errorf("The authorization init response isn't JSON: %s", truncate(string(raw), 200))
 	}
 	if parsed.Data.FlowID == "" {
-		return "", fmt.Errorf("授权初始化响应缺 flow_id：%s", truncate(parsed.Msg, 160))
+		return "", fmt.Errorf("The authorization init response has no flow_id: %s", truncate(parsed.Msg, 160))
 	}
 	if !strings.HasPrefix(parsed.Data.AuthorizeURL, "https://") {
-		return "", fmt.Errorf("授权初始化响应缺合法的 authorize_url")
+		return "", fmt.Errorf("The authorization init response has no valid authorize_url")
 	}
 	interval := parsed.Data.PollIntervalSec
 	if interval < 1 || interval > 60 {
@@ -217,13 +217,13 @@ func (l *Lane) ZCodeLoginPoll() (string, error) {
 	flow := zcodeLoginCur
 	zcodeLoginMu.Unlock()
 	if flow == nil {
-		return "", fmt.Errorf("没有进行中的 ZCode 登录")
+		return "", fmt.Errorf("No ZCode sign-in in progress")
 	}
 	if time.Since(flow.StartedAt) > zcodeLoginTTL {
 		zcodeLoginMu.Lock()
 		zcodeLoginCur = nil
 		zcodeLoginMu.Unlock()
-		return "", fmt.Errorf("登录已超时，请重新开始")
+		return "", fmt.Errorf("Sign-in timed out, please start again")
 	}
 
 	req, err := http.NewRequest(http.MethodGet,
@@ -247,7 +247,7 @@ func (l *Lane) ZCodeLoginPoll() (string, error) {
 	// Only a client error is terminal (408 and 429 excepted): the flow is gone.
 	if resp.StatusCode >= 400 && resp.StatusCode < 500 &&
 		resp.StatusCode != 408 && resp.StatusCode != 429 {
-		return "", fmt.Errorf("轮询被拒（HTTP %d）：%s", resp.StatusCode, truncate(string(raw), 200))
+		return "", fmt.Errorf("The poll was refused (HTTP %d): %s", resp.StatusCode, truncate(string(raw), 200))
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return "pending", nil
@@ -275,10 +275,10 @@ func (l *Lane) ZCodeLoginPoll() (string, error) {
 	case "pending":
 		return "pending", nil
 	case "failed":
-		return "", fmt.Errorf("用户拒绝了授权或授权失败")
+		return "", fmt.Errorf("The user refused the authorization, or it failed")
 	case "ready":
 	default:
-		return "", fmt.Errorf("轮询响应状态无法识别：%s", parsed.Data.Status)
+		return "", fmt.Errorf("Unrecognised poll response state: %s", parsed.Data.Status)
 	}
 
 	jwt := parsed.Data.Token
@@ -287,7 +287,7 @@ func (l *Lane) ZCodeLoginPoll() (string, error) {
 		userID = parsed.Data.User.ID
 	}
 	if jwt == "" || userID == "" {
-		return "", fmt.Errorf("轮询响应缺关键字段（token / user_id）")
+		return "", fmt.Errorf("The poll response is missing key fields (token / user_id)")
 	}
 	acct := ZCodeAccount{
 		JWT:      jwt,

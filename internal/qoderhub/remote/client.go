@@ -890,7 +890,7 @@ func (c *Client) listModelsWithAutoBaseURLFallback(ctx context.Context, firstErr
 		}
 	}
 	if lastErr != nil {
-		return nil, fmt.Errorf("%w。自动探测已尝试 %d 个候选域名，均不可用；最后错误：%v", firstErr, tried, lastErr)
+		return nil, fmt.Errorf("%w. Automatic detection tried %d candidate domains, none usable; last error: %v", firstErr, tried, lastErr)
 	}
 	return nil, firstErr
 }
@@ -898,7 +898,7 @@ func (c *Client) listModelsWithAutoBaseURLFallback(ctx context.Context, firstErr
 func (c *Client) modelListStatusError(statusCode int, body string) error {
 	message := fmt.Sprintf("remote model list status %d from %s: %s", statusCode, c.cfg.BaseURL, truncate(body, 500))
 	if statusCode == http.StatusNotFound || strings.Contains(body, "NoSuchKey") {
-		message += "。这通常表示远端 API 域名自动探测命中了错误地址，请到设置页手动填写 Lingma 官方或企业专属远端 API 域名；官方默认域名为 https://lingma.alibabacloud.com。"
+		message += ". This usually means automatic detection of the remote API domain hit the wrong address; enter the official or enterprise Lingma remote API domain on the Settings page. The official default is https://lingma.alibabacloud.com."
 	}
 	return fmt.Errorf("%s", message)
 }
@@ -926,12 +926,12 @@ const (
 
 func (e *QuotaError) Error() string {
 	label := map[string]string{
-		QuotaKindQueue:  "模型排队（换账号无效，请稍候或换模型）",
-		QuotaKindRate:   "账号限流",
-		QuotaKindCredit: "账号额度耗尽",
+		QuotaKindQueue:  "Model queued (switching accounts won't help; wait or switch models)",
+		QuotaKindRate:   "Account rate-limited",
+		QuotaKindCredit: "The account's quota is used up",
 	}[e.Kind]
 	if label == "" {
-		label = "限流"
+		label = "Rate limited"
 	}
 	return fmt.Sprintf("qoder %s（HTTP %d）：%s", label, e.Status, truncate(e.Body, 300))
 }
@@ -985,7 +985,7 @@ func isQoderQueueBody(body string) bool {
 	return strings.Contains(lower, "10605") ||
 		strings.Contains(lower, "resource_limit") ||
 		strings.Contains(lower, "isqueued") ||
-		strings.Contains(lower, "模型负载较高")
+		strings.Contains(lower, "The model is under heavy load")
 }
 
 // qoderRetryAfter digs a wait out of the queue envelope when one is stated.
@@ -1048,7 +1048,7 @@ func classifyQoderFailure(err error) (PoolOutcome, bool) {
 func (c *Client) Chat(ctx context.Context, request ChatRequest, onDelta func(StreamEvent)) (*ChatResult, error) {
 	cands := c.candidates(request.Model)
 	if len(cands) == 0 {
-		return nil, errors.New("没有可用的 Qoder 账号：请先在设置页导入 IDE 登录，或在 Qoder IDE 里登录后重试")
+		return nil, errors.New("No usable Qoder account: import the IDE sign-in on the settings page first, or sign in to the Qoder IDE and retry")
 	}
 
 	// Once a delta reached the caller the turn is committed: replaying it on
@@ -1092,7 +1092,7 @@ func (c *Client) Chat(ctx context.Context, request ChatRequest, onDelta func(Str
 		}
 	}
 	if lastErr == nil {
-		lastErr = errors.New("所有 Qoder 账号都不可用")
+		lastErr = errors.New("Every Qoder account is unusable")
 	}
 	if lastOutcome == PoolQuota {
 		// Every account refused for spend, so the message has to say that

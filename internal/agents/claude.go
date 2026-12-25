@@ -18,19 +18,19 @@ type claude struct{}
 func newClaude() *claude { return &claude{} }
 
 func (c *claude) Meta() (string, string, string) {
-	return "claude", "Claude Code", "~/.claude/settings.json 的 env 切换到本地网关（原值自动备份还原）"
+	return "claude", "Claude Code", "~/.claude/settings.json: switches env to the local gateway (original values backed up and restored)"
 }
 
 func (c *claude) settingsPath() string { return homePath(".claude", "settings.json") }
 
 func (c *claude) Detect() (bool, string, string) {
 	if _, err := os.Stat(c.settingsPath()); err == nil {
-		return true, "", "检测到 settings.json"
+		return true, "", "settings.json detected"
 	}
 	if _, err := os.Stat(homePath(".claude")); err == nil {
-		return true, "", "检测到 ~/.claude（settings.json 尚未创建）"
+		return true, "", "Detected ~/.claude (settings.json not created yet)"
 	}
-	return false, "", "未检测到 Claude Code"
+	return false, "", "Claude Code not detected"
 }
 
 func (c *claude) IsEnabled() (bool, string, error) {
@@ -53,7 +53,7 @@ func (c *claude) read() (map[string]any, error) {
 	}
 	doc := map[string]any{}
 	if err := json.Unmarshal(data, &doc); err != nil {
-		return nil, fmt.Errorf("settings.json 无法解析（%w）；zen-gate 拒绝写入", err)
+		return nil, fmt.Errorf("settings.json can't be parsed (%w); zen-gate refuses to write", err)
 	}
 	return doc, nil
 }

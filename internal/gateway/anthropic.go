@@ -207,7 +207,7 @@ func (s *Server) handleAnthropicMessages(w http.ResponseWriter, r *http.Request)
 	if p, upstream, ok := s.providerRoute(req.Model); ok {
 		if !p.Enabled {
 			writeJSON(w, 400, map[string]any{"type": "error", "error": map[string]any{
-				"type": "invalid_request_error", "message": "自定义供应商 " + p.Name + " 已停用，请到「自定义 API」开启"}})
+				"type": "invalid_request_error", "message": "Custom provider " + p.Name + " Disabled; turn it on under Custom API first"}})
 			return
 		}
 		s.relayAnthropicMessages(w, r, req, p, upstream, agent, unified, tools)

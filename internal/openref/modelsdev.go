@@ -59,11 +59,11 @@ func FetchModelsDev(ctx context.Context, client *http.Client) (map[string]ModelM
 	req.Header.Set("accept", "application/json")
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("拉取 models.dev 目录失败: %w", err)
+		return nil, fmt.Errorf("Fetching the models.dev catalog failed: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("拉取 models.dev 目录失败: HTTP %d", resp.StatusCode)
+		return nil, fmt.Errorf("Fetching the models.dev catalog failed: HTTP %d", resp.StatusCode)
 	}
 	// The live document is ~6 MB and grows with the catalog; 64 MB is a
 	// generous ceiling that still bounds a hostile or broken response.
@@ -73,7 +73,7 @@ func FetchModelsDev(ctx context.Context, client *http.Client) (map[string]ModelM
 	}
 	var doc modelsDevDoc
 	if err := json.Unmarshal(data, &doc); err != nil {
-		return nil, fmt.Errorf("解析 models.dev 目录失败: %w", err)
+		return nil, fmt.Errorf("Parsing the models.dev catalog failed: %w", err)
 	}
 	out := map[string]ModelMeta{}
 	for _, section := range modelsDevSections {
@@ -90,7 +90,7 @@ func FetchModelsDev(ctx context.Context, client *http.Client) (map[string]ModelM
 		}
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("models.dev 目录里没有 %v 段声明任何容量", modelsDevSections)
+		return nil, fmt.Errorf("Nothing in the models.dev catalog declares capacity for %v", modelsDevSections)
 	}
 	return out, nil
 }

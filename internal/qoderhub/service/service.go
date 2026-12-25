@@ -591,15 +591,15 @@ func imagePromptFallback(req ChatRequest, imageMessageIndex int) string {
 		message := req.Messages[i]
 		if strings.EqualFold(strings.TrimSpace(message.Role), "user") {
 			if text := strings.TrimSpace(message.Text); text != "" {
-				return "请只根据图片内容回答用户这条问题，忽略更早的对话历史：" + text
+				return "Answer this question using only the image content and ignore earlier conversation history:" + text
 			}
 		}
 	}
 	system := strings.TrimSpace(req.System)
 	if system != "" && len([]rune(system)) <= 1000 {
-		return "请只根据图片内容回答这条要求：" + system
+		return "Answer this request using only the image content:" + system
 	}
-	return "请描述这张图片的主要内容。"
+	return "Describe the main content of this image."
 }
 
 func shouldRetryRemoteNativeTool(req ChatRequest, text string) bool {
@@ -612,7 +612,7 @@ func shouldRetryRemoteNativeTool(req ChatRequest, text string) bool {
 	}
 	lower := strings.ToLower(trimmed)
 	cues := []string{
-		"让我", "我来", "我将", "接下来", "继续", "查看", "检查", "搜索", "读取", "运行", "执行",
+		"Let me", "I'll", "I will", "Next", "Continue", "View", "Check", "Search", "Read", "Run", "Execute",
 		"let me", "i'll", "i will", "next", "continue", "check", "inspect", "search", "read", "run",
 	}
 	hasCue := false
@@ -630,7 +630,7 @@ func shouldRetryRemoteNativeTool(req ChatRequest, text string) bool {
 		strings.Contains(trimmed, "：\n") ||
 		strings.Contains(lower, "use ") ||
 		strings.Contains(lower, "call ") ||
-		strings.Contains(trimmed, "工具")
+		strings.Contains(trimmed, "Tool")
 }
 
 // buildLingmaPrompt renders a flattened prompt used as the gateway's fallback

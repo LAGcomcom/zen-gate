@@ -17,9 +17,9 @@ type Level struct {
 
 // Levels is ordered for picker display.
 var Levels = []Level{
-	{ID: "light", Name: "Light", ZH: "精简", Ceiling: 2048},
-	{ID: "balanced", Name: "Balanced", ZH: "均衡", Ceiling: 8192},
-	{ID: "deep", Name: "Deep", ZH: "深思", Ceiling: 0},
+	{ID: "light", Name: "Light", ZH: "Compact", Ceiling: 2048},
+	{ID: "balanced", Name: "Balanced", ZH: "Balanced", Ceiling: 8192},
+	{ID: "deep", Name: "Deep", ZH: "Deep", Ceiling: 0},
 }
 
 // DefaultLevel is the default rung.

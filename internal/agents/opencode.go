@@ -15,7 +15,7 @@ type openCode struct{}
 func newOpenCode() *openCode { return &openCode{} }
 
 func (o *openCode) Meta() (string, string, string) {
-	return "opencode", "OpenCode", "opencode.json 注入 @ai-sdk/openai-compatible provider"
+	return "opencode", "OpenCode", "opencode.json: injects an @ai-sdk/openai-compatible provider"
 }
 
 func (o *openCode) configPath() string {
@@ -41,15 +41,15 @@ func (o *openCode) defaultJSONC() string {
 
 func (o *openCode) Detect() (bool, string, string) {
 	if _, err := os.Stat(o.configPath()); err == nil {
-		return true, "", "检测到 opencode.json"
+		return true, "", "opencode.json detected"
 	}
 	if p := o.defaultJSONC(); p != "" {
-		return true, "", "检测到 opencode.jsonc（带注释的配置）；zen-gate 不会写入平行的 opencode.json，请手动接入"
+		return true, "", "opencode.jsonc detected (a config with comments); zen-gate won't write a parallel opencode.json, please connect it by hand"
 	}
 	if _, err := os.Stat(homePath(".config", "opencode")); err == nil {
-		return true, "", "检测到 opencode 配置目录（opencode.json 尚未创建）"
+		return true, "", "Detected the opencode config directory (opencode.json not created yet)"
 	}
-	return false, "", "未检测到 OpenCode"
+	return false, "", "OpenCode not detected"
 }
 
 func (o *openCode) IsEnabled() (bool, string, error) {
@@ -81,7 +81,7 @@ func (o *openCode) read() (map[string]any, error) {
 	}
 	doc := map[string]any{}
 	if err := json.Unmarshal(data, &doc); err != nil {
-		return nil, fmt.Errorf("opencode.json 无法解析（%w）；若为 JSONC 请手动接入", err)
+		return nil, fmt.Errorf("opencode.json can't be parsed (%w); if it's JSONC, connect it by hand", err)
 	}
 	return doc, nil
 }
@@ -93,7 +93,7 @@ func (o *openCode) Enable(opts Options) error {
 			// OpenCode reads .jsonc too, so a plain .json written here becomes a
 			// second live config with no documented winner — and the .jsonc is the
 			// file the user maintains. Refuse rather than guess which one wins.
-			return fmt.Errorf("检测到 %s：OpenCode 会读取它，zen-gate 不再另建 opencode.json 与之并存；请手动把 provider 块写进那个 .jsonc", p)
+			return fmt.Errorf("Detected %s: OpenCode reads that file, so zen-gate won't create a second opencode.json next to it; please add the provider block to that .jsonc by hand", p)
 		}
 	}
 	doc, err := o.read()
