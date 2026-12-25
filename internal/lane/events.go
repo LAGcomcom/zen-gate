@@ -27,9 +27,9 @@ type ProbeStep struct {
 // started answering, so its absence is itself the signal that a model is
 // still queued rather than dead.
 const (
-	PhaseRequest   = "请求已发出"
-	PhaseFirstByte = "首字节到达"
-	PhaseVerdict   = "结论"
+	PhaseRequest   = "Request sent"
+	PhaseFirstByte = "First byte received"
+	PhaseVerdict   = "Result"
 )
 
 // Step statuses. StepUnknown is for a phase that finished without a verdict —

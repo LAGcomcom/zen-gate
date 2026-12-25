@@ -33,7 +33,7 @@ func waitForPorts(addrs []string, timeout time.Duration) error {
 	if portsFree(addrs, timeout) {
 		return nil
 	}
-	return fmt.Errorf("端口仍被占用: %s", strings.Join(busyPorts(addrs), ", "))
+	return fmt.Errorf("The port is still in use: %s", strings.Join(busyPorts(addrs), ", "))
 }
 
 // reapOrphan terminates a sidecar left behind by an earlier zen-gate — one this
@@ -58,7 +58,7 @@ func reapOrphan(addrs []string, timeout time.Duration) error {
 		return waitForPorts(addrs, timeout)
 	}
 	if !sameImage(exe, rec.Exe) {
-		return fmt.Errorf("端口被进程 %d 占着，但它运行的不是 %s（是 %s），不会替你杀掉它",
+		return fmt.Errorf("Port %d is held by process %d, but it's running %s (not %s), so it won't be killed for you",
 			rec.PID, rec.Exe, exe)
 	}
 	if err := terminatePID(rec.PID); err != nil {
@@ -153,7 +153,7 @@ func readPidfile() (*pidRecord, error) {
 		return nil, err
 	}
 	if rec.PID <= 0 || rec.Exe == "" {
-		return nil, fmt.Errorf("pid 文件残缺")
+		return nil, fmt.Errorf("The pid file is incomplete")
 	}
 	return &rec, nil
 }

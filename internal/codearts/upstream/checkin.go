@@ -140,7 +140,7 @@ func (c *Client) Checkin(ctx context.Context, cred SignCredential) (CheckinResul
 	}
 	out.Message = strings.Join(parts, "; ")
 	if len(parts) == 0 {
-		out.Message = "无可领取的签到或新手活动"
+		out.Message = "No check-in or newcomer campaign to claim"
 	}
 	return out, nil
 }
@@ -148,25 +148,25 @@ func (c *Client) Checkin(ctx context.Context, cred SignCredential) (CheckinResul
 func (c *Client) claimCreditCampaign(ctx context.Context, cred SignCredential, campaign CreditCampaign, now time.Time) CreditClaimResult {
 	res := CreditClaimResult{CampaignID: campaign.ID, Title: campaign.Title, Status: strings.TrimSpace(campaign.Status), OK: true}
 	if res.Title == "" {
-		res.Title = fmt.Sprintf("积分活动 %d", campaign.ID)
+		res.Title = fmt.Sprintf("Credits campaign %d", campaign.ID)
 	}
 	if end, err := time.Parse(time.RFC3339Nano, campaign.Extra.EndTime); err == nil && !now.Before(end) {
-		res.Message = "活动已结束"
+		res.Message = "The campaign has ended"
 		return res
 	}
 	if start, err := time.Parse(time.RFC3339Nano, campaign.Extra.StartTime); err == nil && now.Before(start) {
-		res.Message = "活动尚未开始"
+		res.Message = "The campaign hasn't started"
 		return res
 	}
 	switch res.Status {
 	case "CONFIRMED", "CONSUMED":
-		res.Message = "已领取"
+		res.Message = "Claimed"
 		return res
 	case "CLAIMED":
 		// 已到账但尚未确认；不得重复领取。
 	case "ELIGIBLE":
 		if !campaign.Claimable {
-			res.OK, res.Message = false, "暂不可领取，稍后重试"
+			res.OK, res.Message = false, "Not claimable right now; retry later"
 			return res
 		}
 		_, err := c.creditRequest(ctx, http.MethodPost, EpCreditClaim, map[string]any{
@@ -183,20 +183,20 @@ func (c *Client) claimCreditCampaign(ctx context.Context, cred SignCredential, c
 			res.Credits = campaign.BenefitAmount
 		}
 	case "":
-		res.Message = "未获得活动资格"
+		res.Message = "Didn't qualify for the campaign"
 		return res
 	default:
-		res.OK, res.Message = false, "未知活动状态: "+res.Status
+		res.OK, res.Message = false, "Unknown campaign state:  "+res.Status
 		return res
 	}
 	if _, err := c.creditRequest(ctx, http.MethodPost, EpCreditConfirm, map[string]any{"campaignId": campaign.ID}, cred); err != nil {
-		res.OK, res.Message = false, "已领取，确认失败，稍后重试: "+err.Error()
+		res.OK, res.Message = false, "Claimed, but confirmation failed; retry later:  "+err.Error()
 		return res
 	}
 	res.Status = "CONFIRMED"
-	res.Message = "已补确认"
+	res.Message = "Confirmation filled in"
 	if res.Credits > 0 {
-		res.Message = fmt.Sprintf("领取成功（%g 积分）", res.Credits)
+		res.Message = fmt.Sprintf("Claimed (%g credits)", res.Credits)
 	}
 	return res
 }

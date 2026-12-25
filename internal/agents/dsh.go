@@ -35,7 +35,7 @@ type dsh struct{}
 func newDSH() *dsh { return &dsh{} }
 
 func (d *dsh) Meta() (string, string, string) {
-	return "dsh", "DeepSeek Harness", "注入 llm-pi-ai 自定义供应商（cordis.patch.yml，关闭即还原）"
+	return "dsh", "DeepSeek Harness", "Injects an llm-pi-ai custom provider (cordis.patch.yml, restored when turned off)"
 }
 
 func (d *dsh) profilesDir() string { return homePath(".dsh", "profiles") }
@@ -87,9 +87,9 @@ func (d *dsh) hostVersion() string {
 func (d *dsh) Detect() (bool, string, string) {
 	profiles := d.profileDirs()
 	if len(profiles) == 0 {
-		return false, "", "未检测到 DeepSeek Harness profile"
+		return false, "", "No DeepSeek Harness profile detected"
 	}
-	detail := fmt.Sprintf("%d 个 profile", len(profiles))
+	detail := fmt.Sprintf("%d profiles", len(profiles))
 	if v := d.hostVersion(); v != "" {
 		return true, v, detail
 	}
@@ -116,14 +116,14 @@ func (d *dsh) IsEnabled() (bool, string, error) {
 func (d *dsh) Enable(o Options) error {
 	profiles := d.profileDirs()
 	if len(profiles) == 0 {
-		return fmt.Errorf("未找到 ~/.dsh/profiles 下的 profile")
+		return fmt.Errorf("No profile found under ~/.dsh/profiles")
 	}
 	for _, dir := range profiles {
 		if err := d.stripLegacyPlugin(dir); err != nil {
-			return fmt.Errorf("profile %s 清理旧插件失败: %w", filepath.Base(dir), err)
+			return fmt.Errorf("profile %s: cleaning up the old plugin failed: %w", filepath.Base(dir), err)
 		}
 		if err := d.upsertProvider(dir, o); err != nil {
-			return fmt.Errorf("profile %s 注入失败: %w", filepath.Base(dir), err)
+			return fmt.Errorf("profile %s: injection failed: %w", filepath.Base(dir), err)
 		}
 	}
 	return nil
@@ -134,10 +134,10 @@ func (d *dsh) Enable(o Options) error {
 func (d *dsh) Disable() error {
 	for _, dir := range d.profileDirs() {
 		if err := d.removeProvider(dir); err != nil {
-			return fmt.Errorf("profile %s 还原失败: %w", filepath.Base(dir), err)
+			return fmt.Errorf("profile %s: restore failed: %w", filepath.Base(dir), err)
 		}
 		if err := d.stripLegacyPlugin(dir); err != nil {
-			return fmt.Errorf("profile %s 清理旧插件失败: %w", filepath.Base(dir), err)
+			return fmt.Errorf("profile %s: cleaning up the old plugin failed: %w", filepath.Base(dir), err)
 		}
 	}
 	return nil
@@ -158,7 +158,7 @@ func (d *dsh) readPatch(path string) (*yaml.Node, error) {
 	}
 	var doc yaml.Node
 	if err := yaml.Unmarshal(data, &doc); err != nil {
-		return nil, fmt.Errorf("cordis.patch.yml 无法解析: %w", err)
+		return nil, fmt.Errorf("cordis.patch.yml can't be parsed: %w", err)
 	}
 	// A comments-only (or empty) file decodes to a bare node — rebuild an
 	// empty patch list for the upsert path, carrying the leading comment
@@ -295,7 +295,7 @@ func (d *dsh) upsertProvider(dir string, o Options) error {
 	setMapKey(entry, "name", strNode(dshPatchName))
 	setMapKey(entry, "config", config)
 	if doc.Kind != yaml.DocumentNode || len(doc.Content) == 0 || doc.Content[0].Kind != yaml.SequenceNode {
-		return fmt.Errorf("cordis.patch.yml 顶层不是 patch 列表，拒绝追加")
+		return fmt.Errorf("The top level of cordis.patch.yml isn't a patch list; refusing to append")
 	}
 	doc.Content[0].Content = append(doc.Content[0].Content, entry)
 	return d.writePatch(path, doc)

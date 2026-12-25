@@ -34,14 +34,14 @@ func rungLevelFor(rung string) string {
 // rungZH names one vendor rung for the picker. An unrecognised name keeps
 // itself rather than being dressed in someone else's Chinese label.
 var rungZH = map[string]string{
-	"minimal":  "最简",
-	"low":      "精简",
-	"light":    "精简",
-	"medium":   "均衡",
-	"balanced": "均衡",
-	"high":     "深思",
-	"xhigh":    "极深",
-	"max":      "极限",
+	"minimal":  "Minimal",
+	"low":      "Compact",
+	"light":    "Compact",
+	"medium":   "Balanced",
+	"balanced": "Balanced",
+	"high":     "Deep",
+	"xhigh":    "Very deep",
+	"max":      "Maximum",
 }
 
 // effortLadder builds the picker list for one model. Declared rungs win; the

@@ -74,7 +74,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request, rest string
 		s.adminUpdateApply(w)
 	case rest == "update/check" && r.Method == http.MethodPost:
 		if s.updateCheck == nil {
-			writeJSON(w, 503, map[string]any{"ok": false, "error": "更新检查未就绪"})
+			writeJSON(w, 503, map[string]any{"ok": false, "error": "Update checking isn't ready"})
 			return
 		}
 		has, ver := s.updateCheck()
@@ -111,7 +111,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request, rest string
 			return
 		}
 		if s.logger != nil {
-			s.logger.Infof("开机自启 = %v", in.Enabled)
+			s.logger.Infof("Launch at startup = %v", in.Enabled)
 		}
 		writeJSON(w, 200, map[string]any{"ok": true, "enabled": in.Enabled})
 	case rest == "export" && r.Method == http.MethodGet:
@@ -194,7 +194,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request, rest string
 		s.adminAnnouncementRead(w, r)
 	case rest == "announcements/refresh" && r.Method == http.MethodPost:
 		if s.announcementPull == nil {
-			writeJSON(w, 503, map[string]any{"ok": false, "error": "公告拉取未就绪"})
+			writeJSON(w, 503, map[string]any{"ok": false, "error": "Fetching announcements isn't ready"})
 			return
 		}
 		go s.announcementPull()
@@ -205,7 +205,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request, rest string
 		s.adminSubsRefresh(w, r)
 	case rest == "subs/probe" && r.Method == http.MethodPost:
 		if s.subs == nil {
-			writeJSON(w, 503, map[string]any{"ok": false, "error": "订阅轮询未就绪"})
+			writeJSON(w, 503, map[string]any{"ok": false, "error": "Subscription polling isn't ready"})
 			return
 		}
 		// r.Context() dies when this handler returns, killing a probe that has
@@ -406,7 +406,7 @@ func (s *Server) adminState(w http.ResponseWriter) {
 			row := modelRow{
 				ID: id, Name: mid, State: "custom", Custom: true,
 				ProviderID: p.ID,
-				Blurb:      "自定义供应商「" + p.Name + "」",
+				Blurb:      "Custom provider \"" + p.Name + "」",
 				Hidden:     hidden[id],
 			}
 			caps := s.modalityCapsOf(mid)
@@ -647,7 +647,7 @@ func (s *Server) adminSettings(w http.ResponseWriter, r *http.Request) {
 		switch *in.ProxyMode {
 		case "env", "direct", "custom", "system", "rotate":
 			if *in.ProxyMode == "custom" && (in.ProxyURL == nil || strings.TrimSpace(*in.ProxyURL) == "") && strings.TrimSpace(cfg.ProxyURL) == "" {
-				writeJSON(w, 400, map[string]any{"ok": false, "error": "自定义代理需要填写代理地址"})
+				writeJSON(w, 400, map[string]any{"ok": false, "error": "A custom proxy needs a proxy address"})
 				return
 			}
 			if cfg.ProxyMode != *in.ProxyMode || (in.ProxyURL != nil && cfg.ProxyURL != *in.ProxyURL) {
@@ -665,7 +665,7 @@ func (s *Server) adminSettings(w http.ResponseWriter, r *http.Request) {
 		default:
 			// An unrecognised mode used to fall through silently: the panel
 			// said 已保存 and the egress never moved.
-			writeJSON(w, 400, map[string]any{"ok": false, "error": "未知代理模式：" + *in.ProxyMode})
+			writeJSON(w, 400, map[string]any{"ok": false, "error": "Unknown proxy mode: " + *in.ProxyMode})
 			return
 		}
 	}
@@ -826,10 +826,10 @@ func (s *Server) adminSettings(w http.ResponseWriter, r *http.Request) {
 			f.Flush()
 		}
 		if err := s.Rebind(); err != nil {
-			s.logCat(logx.CatLifecycle, "warn", "局域网监听切换失败，已回到仅本机: %v", err)
+			s.logCat(logx.CatLifecycle, "warn", "Switching the LAN listener failed; back to this machine only: %v", err)
 			return
 		}
-		s.logCat(logx.CatLifecycle, "info", "监听地址切换为 %s:%d", s.bindHost(), cfg.Port)
+		s.logCat(logx.CatLifecycle, "info", "Listener switched to %s:%d", s.bindHost(), cfg.Port)
 		return
 	}
 	out := map[string]any{"ok": true, "changed": changed}
@@ -1017,7 +1017,7 @@ func (s *Server) adminModelVisibility(w http.ResponseWriter, r *http.Request) {
 			}
 			s.Lane.SetHidden(s.hiddenSet())
 			if s.logger != nil {
-				s.logger.Infof("模型可见性(自动): 隐藏 %v", ids)
+				s.logger.Infof("Model visibility (automatic): hidden %v", ids)
 			}
 			if s.registry != nil {
 				time.AfterFunc(1500*time.Millisecond, func() {
@@ -1025,7 +1025,7 @@ func (s *Server) adminModelVisibility(w http.ResponseWriter, r *http.Request) {
 						s.modelsSync()
 					}
 					if n := s.registry.ResyncEnabled(); n > 0 && s.logger != nil {
-						s.logger.Infof("可见性变化，已重新注入 %d 个已开启 Agent 的配置", n)
+						s.logger.Infof("Visibility changed; re-injected the config of %d enabled agents", n)
 					}
 				})
 			}
@@ -1070,11 +1070,11 @@ func (s *Server) adminModelVisibility(w http.ResponseWriter, r *http.Request) {
 		// the set; push the new one now or the change waits for a reboot.
 		s.Lane.SetHidden(s.hiddenSet())
 		if s.logger != nil {
-			action := "恢复显示"
+			action := "Show again"
 			if in.Hidden {
-				action = "隐藏"
+				action = "Hidden"
 			}
-			s.logger.Infof("模型可见性: %s %v（当前隐藏 %d 个）", action, ids, len(out))
+			s.logger.Infof("Model visibility: %s %v (%d hidden right now)", action, ids, len(out))
 		}
 		if s.registry != nil {
 			time.AfterFunc(1500*time.Millisecond, func() {
@@ -1086,7 +1086,7 @@ func (s *Server) adminModelVisibility(w http.ResponseWriter, r *http.Request) {
 					s.modelsSync()
 				}
 				if n := s.registry.ResyncEnabled(); n > 0 && s.logger != nil {
-					s.logger.Infof("可见性变化，已重新注入 %d 个已开启 Agent 的配置", n)
+					s.logger.Infof("Visibility changed; re-injected the config of %d enabled agents", n)
 				}
 			})
 		}
@@ -1196,7 +1196,7 @@ func (s *Server) adminProxyTest(w http.ResponseWriter, r *http.Request) {
 	case "custom":
 		u, err := neturl.Parse(strings.TrimSpace(proxyURL))
 		if err != nil || u.Host == "" {
-			writeJSON(w, 400, map[string]any{"ok": false, "error": "代理地址不合法"})
+			writeJSON(w, 400, map[string]any{"ok": false, "error": "The proxy address is invalid"})
 			return
 		}
 		fixed := u
@@ -1221,7 +1221,7 @@ func (s *Server) adminProxyTest(w http.ResponseWriter, r *http.Request) {
 	latency := time.Since(t0).Milliseconds()
 	if err != nil {
 		writeJSON(w, 200, map[string]any{"ok": false, "latencyMs": latency,
-			"error": "经此代理无法访问上游: " + err.Error()})
+			"error": "The upstream is unreachable through this proxy:  " + err.Error()})
 		return
 	}
 	defer resp.Body.Close()
@@ -1252,10 +1252,10 @@ func (s *Server) installProxyMode(mode, url string) (note string) {
 		switch {
 		case s.subs == nil:
 			lane.SetRotator(nil)
-			return "订阅轮询已设为默认模式，但 sing-box 侧车尚未就绪：刷新订阅后自动接管出口"
+			return "Subscription rotation is set as the default mode, but the sing-box sidecar isn't ready yet: refresh the subscription and it takes over the egress"
 		case s.subs.Healthy() == 0:
 			lane.SetRotator(nil)
-			return "订阅轮询已设为默认模式，但当前没有可用节点：刷新订阅后自动接管出口"
+			return "Subscription rotation is set as the default mode, but no node is usable right now: refresh the subscription and it takes over the egress"
 		}
 		lane.SetRotator(s.subs.AsRotator())
 		return ""
@@ -1269,7 +1269,7 @@ func (s *Server) installProxyMode(mode, url string) (note string) {
 // call; enabling runs a full refresh cycle (fetch → parse → sidecar restart).
 func (s *Server) adminSubsSave(w http.ResponseWriter, r *http.Request) {
 	if s.subs == nil {
-		writeJSON(w, 503, map[string]any{"ok": false, "error": "订阅轮询未就绪"})
+		writeJSON(w, 503, map[string]any{"ok": false, "error": "Subscription polling isn't ready"})
 		return
 	}
 	var in struct {
@@ -1300,7 +1300,7 @@ func (s *Server) adminSubsSave(w http.ResponseWriter, r *http.Request) {
 	})
 	_ = s.Store.Save()
 	if s.logger != nil {
-		s.logger.Infof("订阅轮询 = %v (%d 个订阅)", in.Enabled, len(clean))
+		s.logger.Infof("Subscription rotation = %v (%d subscriptions)", in.Enabled, len(clean))
 	}
 	if !in.Enabled {
 		s.subs.Stop()
@@ -1318,7 +1318,7 @@ func (s *Server) adminSubsSave(w http.ResponseWriter, r *http.Request) {
 		defer cancel()
 		if err := s.subs.Apply(ctx); err != nil {
 			if s.logger != nil {
-				s.logger.Errorf("订阅刷新失败: %v", err)
+				s.logger.Errorf("Refreshing the subscription failed: %v", err)
 			}
 			// A failed refresh must not move the egress: the previous mode
 			// keeps serving, which is what the panel's "刷新失败不动配置"
@@ -1340,7 +1340,7 @@ func (s *Server) adminSubsSave(w http.ResponseWriter, r *http.Request) {
 // adminSubsRefresh re-runs the fetch/parse/restart/probe cycle on demand.
 func (s *Server) adminSubsRefresh(w http.ResponseWriter, r *http.Request) {
 	if s.subs == nil {
-		writeJSON(w, 503, map[string]any{"ok": false, "error": "订阅轮询未就绪"})
+		writeJSON(w, 503, map[string]any{"ok": false, "error": "Subscription polling isn't ready"})
 		return
 	}
 	go func() {
@@ -1348,7 +1348,7 @@ func (s *Server) adminSubsRefresh(w http.ResponseWriter, r *http.Request) {
 		defer cancel()
 		if err := s.subs.Refresh(ctx); err != nil {
 			if s.logger != nil {
-				s.logger.Errorf("订阅刷新失败: %v", err)
+				s.logger.Errorf("Refreshing the subscription failed: %v", err)
 			}
 			return
 		}
@@ -1368,7 +1368,7 @@ func (s *Server) adminSubsRefresh(w http.ResponseWriter, r *http.Request) {
 // auto-download of the official release.
 func (s *Server) adminSubsSingBox(w http.ResponseWriter, r *http.Request) {
 	if s.subs == nil {
-		writeJSON(w, 503, map[string]any{"ok": false, "error": "订阅轮询未就绪"})
+		writeJSON(w, 503, map[string]any{"ok": false, "error": "Subscription polling isn't ready"})
 		return
 	}
 	var in struct {
@@ -1384,7 +1384,7 @@ func (s *Server) adminSubsSingBox(w http.ResponseWriter, r *http.Request) {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 			defer cancel()
 			if _, err := s.subs.Download(ctx); err != nil && s.logger != nil {
-				s.logger.Errorf("下载 sing-box 失败: %v", err)
+				s.logger.Errorf("Downloading sing-box failed: %v", err)
 			}
 		}()
 		writeJSON(w, 200, map[string]any{"ok": true, "started": true})
@@ -1559,11 +1559,11 @@ func (s *Server) adminImport(w http.ResponseWriter, r *http.Request) {
 	}
 	var incoming store.Config
 	if err := json.Unmarshal(body, &incoming); err != nil {
-		writeJSON(w, 400, map[string]any{"ok": false, "error": "不是合法的 zen-gate 配置文件: " + err.Error()})
+		writeJSON(w, 400, map[string]any{"ok": false, "error": "Not a valid zen-gate config file: " + err.Error()})
 		return
 	}
 	if incoming.MainKey == "" || incoming.Port <= 0 || incoming.Port >= 65536 {
-		writeJSON(w, 400, map[string]any{"ok": false, "error": "配置缺少 MainKey 或端口不合法"})
+		writeJSON(w, 400, map[string]any{"ok": false, "error": "The config is missing MainKey or the port is invalid"})
 		return
 	}
 	// Restoring a masked export (what 导出配置 produces by default) is the
@@ -1647,7 +1647,7 @@ func (s *Server) adminImport(w http.ResponseWriter, r *http.Request) {
 // their ids are private and the curated table plus live probes own them.
 func (s *Server) adminRetag(w http.ResponseWriter) {
 	if s.tagger == nil {
-		writeJSON(w, 503, map[string]any{"ok": false, "error": "AI 标注器未就绪"})
+		writeJSON(w, 503, map[string]any{"ok": false, "error": "The AI tagger isn't ready"})
 		return
 	}
 	ids := []string{}
@@ -1655,7 +1655,7 @@ func (s *Server) adminRetag(w http.ResponseWriter) {
 		ids = append(ids, p.Models...)
 	}
 	s.tagger.Enqueue(ids...)
-	s.logCat(logx.CatAdmin, "info", "已排队 %d 个模型等待 AI 标注", len(ids))
+	s.logCat(logx.CatAdmin, "info", "Queued %d models for AI tagging", len(ids))
 	writeJSON(w, 200, map[string]any{"ok": true, "queued": len(ids)})
 }
 
@@ -1673,11 +1673,11 @@ func (s *Server) adminCapabilityProbe(w http.ResponseWriter, r *http.Request) {
 	}
 	p, upstream, ok := s.providerRoute(in.ID)
 	if !ok {
-		writeJSON(w, 400, map[string]any{"ok": false, "error": "只支持自定义供应商模型（provider/模型名）"})
+		writeJSON(w, 400, map[string]any{"ok": false, "error": "Only custom provider models are supported (provider/model-name)"})
 		return
 	}
 	if !p.Enabled {
-		writeJSON(w, 400, map[string]any{"ok": false, "error": "供应商已停用，先到「自定义 API」开启"})
+		writeJSON(w, 400, map[string]any{"ok": false, "error": "The provider is disabled; turn it on under Custom API first"})
 		return
 	}
 	t, fresh := s.probeTasks.begin("caps", in.ID)
@@ -1689,7 +1689,7 @@ func (s *Server) adminCapabilityProbe(w http.ResponseWriter, r *http.Request) {
 		ctx := lane.WithProbeSink(context.Background(), s.probeTasks.sink(t))
 		verdicts := s.probeCapabilities(ctx, p, upstream)
 		s.probeTasks.conclude(t, taskDone, nil, verdicts)
-		s.logCat(logx.CatProbe, "info", "能力实测 %s: 视觉=%s 音频=%s 文件=%s", in.ID,
+		s.logCat(logx.CatProbe, "info", "Capability test %s: vision=%s audio=%s files=%s", in.ID,
 			verdicts["vision"], verdicts["audio"], verdicts["file"])
 	}()
 	writeJSON(w, 200, map[string]any{"ok": true, "started": true, "task": s.probeTasks.latest(in.ID)})
@@ -1728,7 +1728,7 @@ func (s *Server) adminModelPref(w http.ResponseWriter, r *http.Request) {
 	if strings.TrimSpace(in.Effort) != "" {
 		level = normalizeEffortParam(in.Effort)
 		if level == "" {
-			writeJSON(w, 400, map[string]any{"ok": false, "error": "未知档位: " + in.Effort + "（light / balanced / deep）"})
+			writeJSON(w, 400, map[string]any{"ok": false, "error": "Unknown effort level:  " + in.Effort + "（light / balanced / deep）"})
 			return
 		}
 	}
@@ -1750,7 +1750,7 @@ func (s *Server) adminModelPref(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.logger != nil && level != "" {
-		s.logger.Infof("模型 %s 默认思考档 → %s", in.ID, level)
+		s.logger.Infof("Model %s default reasoning effort → %s", in.ID, level)
 	}
 	writeJSON(w, 200, map[string]any{"ok": true, "id": in.ID, "effort": level})
 }
@@ -1768,14 +1768,14 @@ func (s *Server) adminChannelToggle(w http.ResponseWriter, r *http.Request, rest
 		}
 	}
 	if !known {
-		writeJSON(w, 404, map[string]any{"ok": false, "error": "未知渠道: " + id})
+		writeJSON(w, 404, map[string]any{"ok": false, "error": "Unknown channel:  " + id})
 		return
 	}
 	var in struct {
 		Enabled *bool `json:"enabled"`
 	}
 	if err := decodeBody(r, &in); err != nil || in.Enabled == nil {
-		writeJSON(w, 400, map[string]any{"ok": false, "error": "需要 enabled 字段"})
+		writeJSON(w, 400, map[string]any{"ok": false, "error": "The enabled field is required"})
 		return
 	}
 	if err := s.Store.SetChannelEnabled(id, *in.Enabled); err != nil {
@@ -1783,11 +1783,11 @@ func (s *Server) adminChannelToggle(w http.ResponseWriter, r *http.Request, rest
 		return
 	}
 	if s.logger != nil {
-		action := "启用"
+		action := "Enable"
 		if !*in.Enabled {
-			action = "停用"
+			action = "Disable"
 		}
-		s.logger.Infof("渠道 %s 已%s", id, action)
+		s.logger.Infof("Channel %s %s", id, action)
 	}
 	go s.Lane.RefreshCatalog(context.Background())
 	writeJSON(w, 200, map[string]any{"ok": true, "channel": id, "enabled": *in.Enabled})
@@ -1809,7 +1809,7 @@ func (s *Server) adminProbeOne(w http.ResponseWriter, model string) {
 	var upstream string
 	if p, up, ok := s.providerRoute(model); ok {
 		if !p.Enabled {
-			writeJSON(w, 400, map[string]any{"ok": false, "error": "供应商已停用，先到「自定义 API」开启"})
+			writeJSON(w, 400, map[string]any{"ok": false, "error": "The provider is disabled; turn it on under Custom API first"})
 			return
 		}
 		prov, upstream = p, up
@@ -1831,7 +1831,7 @@ func (s *Server) adminProbeOne(w http.ResponseWriter, model string) {
 	}
 	r := s.Lane.ProbeOneCtx(ctx, model)
 	if s.logger != nil {
-		s.logger.Infof("手动探测 %s → %s (首字 %dms)", model, r.State, r.TTFTMs)
+		s.logger.Infof("Manual probe %s → %s (first token %dms)", model, r.State, r.TTFTMs)
 	}
 	s.probeTasks.conclude(t, taskDone, &r, nil)
 	writeJSON(w, 200, map[string]any{"ok": true, "result": r})
@@ -1851,7 +1851,7 @@ func (s *Server) probeCustomOne(ctx context.Context, prov *store.Provider, upstr
 	if r.TTFTMs > 0 {
 		s.Store.AddTTFTSample(id, r.TTFTMs)
 	}
-	s.logCat(logx.CatProbe, "info", "探测自定义模型 %s → %s (首字 %dms)", id, r.State, r.TTFTMs)
+	s.logCat(logx.CatProbe, "info", "Probing custom model %s → %s (first token %dms)", id, r.State, r.TTFTMs)
 	s.probeTasks.conclude(t, taskDone, &r, nil)
 	return r
 }
@@ -1915,7 +1915,7 @@ func (s *Server) probeCustomProviders(ctx context.Context) {
 		}(tg, t)
 	}
 	wg.Wait()
-	s.logCat(logx.CatProbe, "info", "自定义供应商探测完成：%d 个模型（%d 个已在探测中）", started, len(targets)-started)
+	s.logCat(logx.CatProbe, "info", "Custom provider probe finished: %d models (%d already probing)", started, len(targets)-started)
 	// Verdicts move models: an unregistered upstream id leaves the injected
 	// pickers (InjectableModels prunes probed-dead rows), so the agent
 	// configs have to be re-written on this result — the same re-injection
@@ -1991,29 +1991,29 @@ func (s *Server) customProbeOf(id string) (lane.ProbeResult, bool) {
 // must support an in-place swap.
 func (s *Server) adminUpdateApply(w http.ResponseWriter) {
 	if !s.updateAvailable || s.updateURL == "" {
-		writeJSON(w, 400, map[string]any{"ok": false, "error": "没有检测到可用更新"})
+		writeJSON(w, 400, map[string]any{"ok": false, "error": "No usable update found"})
 		return
 	}
 	if !update.SelfUpdateSupported {
-		writeJSON(w, 400, map[string]any{"ok": false, "error": "此平台不支持一键更新，请从发布页下载新版本"})
+		writeJSON(w, 400, map[string]any{"ok": false, "error": "This platform doesn't support one-click updates; download the new version from the releases page"})
 		return
 	}
 	if _, err := update.Apply(s.updateURL, lane.Client()); err != nil {
 		if s.logger != nil {
-			s.logger.Errorf("一键更新失败: %v", err)
+			s.logger.Errorf("One-click update failed: %v", err)
 		}
 		writeJSON(w, 500, map[string]any{"ok": false, "error": err.Error()})
 		return
 	}
 	if s.logger != nil {
-		s.logger.Infof("一键更新完成 (v%s → %s)，重启中…", Version, s.updateVersion)
+		s.logger.Infof("Update complete (v%s → %s), restarting…", Version, s.updateVersion)
 	}
 	writeJSON(w, 200, map[string]any{"ok": true, "restarting": true})
 	go func() {
 		time.Sleep(800 * time.Millisecond) // let the response reach the dashboard
 		if err := update.Relaunch(); err != nil {
 			if s.logger != nil {
-				s.logger.Errorf("重启新版本失败: %v", err)
+				s.logger.Errorf("Restarting into the new version failed: %v", err)
 			}
 			return
 		}

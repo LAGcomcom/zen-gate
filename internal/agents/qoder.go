@@ -20,7 +20,7 @@ type qoder struct{}
 func newQoder() *qoder { return &qoder{} }
 
 func (q *qoder) Meta() (string, string, string) {
-	return "qoder", "Qoder", "~/.qoder-cn/settings.json 注入 providers 自定义模型（IDE 本地直连）"
+	return "qoder", "Qoder", "~/.qoder-cn/settings.json: injects providers with custom models (the IDE connects locally)"
 }
 
 // configPath: the IDE's settings file. QODER_CN_CONFIG_DIR mirrors the env
@@ -36,7 +36,7 @@ func (q *qoder) configPath() string {
 func (q *qoder) Detect() (bool, string, string) {
 	dir := filepath.Dir(q.configPath())
 	if _, err := os.Stat(dir); err != nil {
-		return false, "", "未检测到 Qoder"
+		return false, "", "Qoder not detected"
 	}
 	version := ""
 	if data, err := os.ReadFile(filepath.Join(dir, ".qoder-app-status.json")); err == nil {
@@ -47,9 +47,9 @@ func (q *qoder) Detect() (bool, string, string) {
 			version = st.Version
 		}
 	}
-	detail := "检测到 ~/.qoder-cn"
+	detail := "Detected ~/.qoder-cn"
 	if _, err := os.Stat(q.configPath()); err != nil {
-		detail = "检测到 ~/.qoder-cn（settings.json 尚未创建）"
+		detail = "Detected ~/.qoder-cn (settings.json not created yet)"
 	}
 	return true, version, detail
 }
@@ -73,7 +73,7 @@ func (q *qoder) read() (map[string]any, error) {
 	}
 	doc := map[string]any{}
 	if err := json.Unmarshal(data, &doc); err != nil {
-		return nil, fmt.Errorf("settings.json 无法解析（%w）；zen-gate 拒绝写入", err)
+		return nil, fmt.Errorf("settings.json can't be parsed (%w); zen-gate refuses to write", err)
 	}
 	return doc, nil
 }
@@ -151,7 +151,7 @@ const qoderProviderKey = "qoder-custom-zen-gate"
 func (q *qoder) parse(data []byte) (map[string]any, error) {
 	doc := map[string]any{}
 	if err := json.Unmarshal(data, &doc); err != nil {
-		return nil, fmt.Errorf("settings.json 无法解析（%w）；zen-gate 拒绝写入", err)
+		return nil, fmt.Errorf("settings.json can't be parsed (%w); zen-gate refuses to write", err)
 	}
 	return doc, nil
 }

@@ -136,13 +136,13 @@ func probeQoder() qoderStatus {
 	if err != nil {
 		// Could not ask: a refused connection, a bind race, or a sidecar that is
 		// restarting. Nothing is known about the login, so the sync must not act.
-		st.Detail = "qodercn-gateway 未运行（127.0.0.1:8095）"
+		st.Detail = "qodercn-gateway isn't running (127.0.0.1:8095)"
 		return st
 	}
 	if code != 200 {
 		// The port answered, so something is listening; it just is not a healthy
 		// sidecar. Still no statement about the credential — keep it indefinite.
-		st.Detail = fmt.Sprintf("127.0.0.1:8095 的响应异常（HTTP %d），可能不是 qodercn-gateway", code)
+		st.Detail = fmt.Sprintf("The response from 127.0.0.1:8095 is abnormal (HTTP %d); it may not be qodercn-gateway", code)
 		return st
 	}
 	st.Running = true
@@ -154,7 +154,7 @@ func probeQoder() qoderStatus {
 	// /quota, whose expiry is cosmetic.
 	code, body, err = qoderGet("/v1/models")
 	if err != nil {
-		st.Detail = "网关在线但模型列表查询失败: " + err.Error()
+		st.Detail = "The gateway is online but the model list query failed:  " + err.Error()
 		return st
 	}
 	if code == 401 || strings.Contains(string(body), "TOKEN_EXPIRE") {
@@ -162,11 +162,11 @@ func probeQoder() qoderStatus {
 		// this one IS definitive, and the provider should stop advertising models
 		// until the IDE refreshes the login.
 		st.Definitive = true
-		st.Detail = "token 已过期——打开 Qoder IDE 登录一次，网关每个请求都会重读凭据，下一个请求自动恢复"
+		st.Detail = "The token has expired: open the Qoder IDE and sign in once. The gateway re-reads credentials on every request, so the next one recovers automatically"
 		return st
 	}
 	if code != 200 {
-		st.Detail = fmt.Sprintf("模型列表查询返回 HTTP %d", code)
+		st.Detail = fmt.Sprintf("The model list query returned HTTP %d", code)
 		return st
 	}
 	st.LoggedIn = true
@@ -180,7 +180,7 @@ func probeQoder() qoderStatus {
 		// portal, a proxy error page, a half-written body). That is a read
 		// failure, not a credential verdict, so the stored state stays.
 		st.LoggedIn = false
-		st.Detail = "已登录但模型列表无法解析"
+		st.Detail = "Signed in, but the model list can't be parsed"
 		return st
 	}
 	// A parsable listing IS the sidecar answering about the credential, empty or
@@ -200,7 +200,7 @@ func probeQoder() qoderStatus {
 	st.PoolEnabled, st.PoolDir, st.Pool, st.IDELogin, st.PoolDetail = probeQoderPool()
 	if len(st.ModelIDs) == 0 {
 		st.LoggedIn = false
-		st.Detail = "已登录但渠道没有返回任何模型"
+		st.Detail = "Signed in, but the channel returned no models"
 	}
 	return st
 }
@@ -405,16 +405,16 @@ func (s *Server) ensureQoderProvider(st qoderStatus) bool {
 			}
 		})
 		_ = s.Store.Save()
-		s.logCat(logx.CatAdmin, "info", "Qoder 账号渠道未登录，供应商已停用")
+		s.logCat(logx.CatAdmin, "info", "The Qoder account channel isn't signed in; provider disabled")
 		return false
 	}
 	// Logged in: create on first sight, sync the roster on later probes.
 	if idx == -1 {
 		p := store.Provider{
-			ID: qoderProviderID, Name: "Qoder 账号渠道",
+			ID: qoderProviderID, Name: "Qoder account channel",
 			BaseURL: qoderGatewayURL + "/v1", Protocol: store.ProtocolOpenAI,
 			Enabled: true, Models: st.ModelIDs,
-			Note: "由 zen-gate 托管的 qodercn-gateway sidecar 自动管理，登录状态跟随 Qoder IDE",
+			Note: "Managed automatically by the qodercn-gateway sidecar hosted by zen-gate; the sign-in state follows the Qoder IDE",
 		}
 		mergeCatalog(&p, st.Catalog)
 		s.Store.Mutate(func(c *store.Config) {
@@ -424,7 +424,7 @@ func (s *Server) ensureQoderProvider(st qoderStatus) bool {
 		if s.tagger != nil && len(p.Models) > 0 {
 			s.tagger.Enqueue(p.Models...)
 		}
-		s.logCat(logx.CatAdmin, "info", "Qoder 账号渠道已登录：自动接入 %d 个模型", len(p.Models))
+		s.logCat(logx.CatAdmin, "info", "Qoder account channel signed in: %d models connected automatically", len(p.Models))
 		return true
 	}
 	p := cfg.Providers[idx]
@@ -447,7 +447,7 @@ func (s *Server) ensureQoderProvider(st qoderStatus) bool {
 	})
 	_ = s.Store.Save()
 	if changed {
-		s.logCat(logx.CatAdmin, "info", "Qoder 账号渠道已登录：供应商重新启用")
+		s.logCat(logx.CatAdmin, "info", "Qoder account channel signed in: provider re-enabled")
 	}
 	if s.registry != nil {
 		time.AfterFunc(1500*time.Millisecond, func() {
@@ -455,7 +455,7 @@ func (s *Server) ensureQoderProvider(st qoderStatus) bool {
 				s.modelsSync() // the resync reads the cached model set: refresh it first
 			}
 			if n := s.registry.ResyncEnabled(); n > 0 && s.logger != nil {
-				s.logger.Infof("Qoder 渠道元数据更新，已重新注入 %d 个已开启 Agent 的配置", n)
+				s.logger.Infof("Qoder channel metadata updated; re-injected the config of %d enabled agents", n)
 			}
 		})
 	}
@@ -506,7 +506,7 @@ func (s *Server) adminQoderPool(w http.ResponseWriter, r *http.Request) {
 		Realm string `json:"realm"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&in); err != nil {
-		writeJSON(w, 400, map[string]any{"ok": false, "error": "请求体不是合法 JSON"})
+		writeJSON(w, 400, map[string]any{"ok": false, "error": "The request body isn't valid JSON"})
 		return
 	}
 	payload, err := json.Marshal(in)
@@ -517,7 +517,7 @@ func (s *Server) adminQoderPool(w http.ResponseWriter, r *http.Request) {
 	client := &http.Client{Timeout: qoderProbeSlow}
 	resp, err := client.Post(qoderBaseURL+"/pool/account", "application/json", bytes.NewReader(payload))
 	if err != nil {
-		writeJSON(w, 502, map[string]any{"ok": false, "error": "无法连接内置 Qoder 网关：" + err.Error()})
+		writeJSON(w, 502, map[string]any{"ok": false, "error": "Can't reach the built-in Qoder gateway: " + err.Error()})
 		return
 	}
 	defer resp.Body.Close()

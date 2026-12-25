@@ -110,7 +110,7 @@ var extPresets = map[string]*extPreset{
 	ChannelCline: {
 		Kind:       ChannelCline,
 		Label:      "Cline",
-		Blurb:      "Cline 账号渠道（WorkOS 登录），每日免费额度按模型计；提示词可能被上游记录",
+		Blurb:      "Cline account channel (WorkOS sign-in) with a daily free quota per model; prompts may be logged upstream",
 		ChatURL:    ExtClineBase + "/api/v1/chat/completions",
 		CatalogURL: ExtClineBase + "/api/v1/models",
 		// The roster is public, so the token has to be proved elsewhere: this is
@@ -152,8 +152,8 @@ var extPresets = map[string]*extPreset{
 
 	ChannelLoomy: {
 		Kind:       ChannelLoomy,
-		Label:      "Loomy (讯飞)",
-		Blurb:      "Loomy 账号渠道（讯飞），每日赠送额度当日有效；提示词可能被上游记录",
+		Label:      "Loomy (iFlytek)",
+		Blurb:      "Loomy account channel (iFlytek); the daily grant is valid for that day; prompts may be logged upstream",
 		ChatURL:    ExtLoomyBase + "/api/v1/chat/completions",
 		CatalogURL: ExtLoomyBase + "/api/v1/models",
 		Headers: func(a ExtAccount, stream bool) map[string]string {
@@ -191,8 +191,8 @@ var extPresets = map[string]*extPreset{
 
 	ChannelRaccoon: {
 		Kind:       ChannelRaccoon,
-		Label:      "Raccoon (商汤)",
-		Blurb:      "Raccoon 账号渠道（商汤），每日积分服务端自动发放；提示词可能被上游记录",
+		Label:      "Raccoon (SenseTime)",
+		Blurb:      "Raccoon account channel (SenseTime); daily credits are issued automatically server-side; prompts may be logged upstream",
 		ChatURL:    ExtRaccoonBase + "/api/web/llm/v2/chat/completions",
 		CatalogURL: ExtRaccoonBase + "/api/web/llm/v2/model_catalog",
 		Headers: func(a ExtAccount, stream bool) map[string]string {
@@ -269,8 +269,8 @@ var extPresets = map[string]*extPreset{
 
 	ChannelLobsterAI: {
 		Kind:       ChannelLobsterAI,
-		Label:      "LobsterAI (有道)",
-		Blurb:      "LobsterAI 账号渠道（有道），积分按天与包计；提示词可能被上游记录",
+		Label:      "LobsterAI (Youdao)",
+		Blurb:      "LobsterAI account channel (Youdao); credits are counted per day and per pack; prompts may be logged upstream",
 		ChatURL:    ExtLobsterBase + "/api/proxy/v1/chat/completions",
 		CatalogURL: ExtLobsterBase + "/api/models/available",
 		Headers: func(a ExtAccount, stream bool) map[string]string {
@@ -362,8 +362,8 @@ var extPresets = map[string]*extPreset{
 
 	ChannelAStudio: {
 		Kind:       ChannelAStudio,
-		Label:      "AStudio (讯飞星火)",
-		Blurb:      "AStudio 账号渠道（讯飞星火），积分按池计并带到期；提示词可能被上游记录",
+		Label:      "AStudio (iFlytek Spark)",
+		Blurb:      "AStudio account channel (iFlytek Spark); credits are pooled and carry expiry; prompts may be logged upstream",
 		ChatURL:    ExtAStudioBase + "/model-gateway/v1/chat/completions",
 		CatalogURL: ExtAStudioBase + "/api/v1/model-manager/models",
 		Headers: func(a ExtAccount, stream bool) map[string]string {
@@ -408,8 +408,8 @@ var extPresets = map[string]*extPreset{
 
 	ChannelModelScope: {
 		Kind:       ChannelModelScope,
-		Label:      "ModelScope (魔搭)",
-		Blurb:      "ModelScope 账号渠道（魔搭），每日赠送额度按魔粒计；提示词可能被上游记录",
+		Label:      "ModelScope",
+		Blurb:      "ModelScope account channel, with a daily grant counted in ModelScope grains; prompts may be logged upstream",
 		ChatURL:    ExtModelScopeBase + "/v1/chat/completions",
 		CatalogURL: ExtModelScopeBase + "/v1/models",
 		// Same problem as Cline: /v1/models is open, so any string lists a
@@ -713,11 +713,11 @@ func (l *Lane) extSpendable(kind string) []ExtAccount {
 func (l *Lane) ExtAddLogin(kind, label, secret string, extra map[string]string) (ExtAccount, error) {
 	p, ok := extPresets[kind]
 	if !ok {
-		return ExtAccount{}, &UpstreamError{Code: CodeClient, Message: "未知的渠道：" + kind}
+		return ExtAccount{}, &UpstreamError{Code: CodeClient, Message: "Unknown channel: " + kind}
 	}
 	secret = strings.TrimSpace(secret)
 	if secret == "" {
-		return ExtAccount{}, &UpstreamError{Code: CodeClient, Message: "凭据不能为空"}
+		return ExtAccount{}, &UpstreamError{Code: CodeClient, Message: "The credential can't be empty"}
 	}
 	acct := ExtAccount{
 		Kind: kind, Secret: secret, Extra: extra,
@@ -767,17 +767,17 @@ func extProbeAuth(ctx context.Context, p *extPreset, acct ExtAccount) error {
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
 		hint := ""
 		if p.Kind == ChannelCline {
-			hint = "（Cline 的凭据必须以 workos: 开头）"
+			hint = "(Cline's credential must start with workos:)"
 		}
 		if p.Kind == ChannelModelScope {
-			hint = "（要粘贴 ModelScope 的 API Key，不是网页会话 cookie）"
+			hint = "(paste the ModelScope API key, not the web session cookie)"
 		}
 		return &UpstreamError{Code: CodeCredential,
-			Message: p.Label + " 凭据被上游拒绝（HTTP " + itoa(resp.StatusCode) + "）" + hint}
+			Message: p.Label + " The credential was refused by the upstream (HTTP " + itoa(resp.StatusCode) + "）" + hint}
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return &UpstreamError{Code: codeForHTTP(resp.StatusCode),
-			Message: p.Label + " 凭据校验 HTTP " + itoa(resp.StatusCode)}
+			Message: p.Label + " Credential check HTTP " + itoa(resp.StatusCode)}
 	}
 	return nil
 }
@@ -831,17 +831,17 @@ func extFetchCatalog(ctx context.Context, p *extPreset, acct ExtAccount) ([]Mode
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, &UpstreamError{Code: codeForHTTP(resp.StatusCode),
-			Message: p.Label + " 模型目录 HTTP " + itoa(resp.StatusCode) + "：" + truncate(string(raw), 200)}
+			Message: p.Label + " Model catalog HTTP " + itoa(resp.StatusCode) + "：" + truncate(string(raw), 200)}
 	}
 	var root map[string]any
 	if json.Unmarshal(raw, &root) != nil {
 		return nil, &UpstreamError{Code: CodeServer,
-			Message: p.Label + " 模型目录响应不是 JSON：" + truncate(string(raw), 200)}
+			Message: p.Label + " The model catalog response isn't JSON: " + truncate(string(raw), 200)}
 	}
 	rows := p.Extract(root)
 	if len(rows) == 0 {
 		return nil, &UpstreamError{Code: CodeClient,
-			Message: p.Label + " 模型目录为空（凭据可能无效）"}
+			Message: p.Label + " The model catalog is empty (the credential may be invalid)"}
 	}
 	out := make([]ModelInfo, 0, len(rows))
 	for _, r := range rows {
@@ -901,7 +901,7 @@ func (l *Lane) extChat(ctx context.Context, p *extPreset, body map[string]any, e
 	// A 200 that is an HTML page is a risk-control or error page, not a stream;
 	// parsing it as SSE yields zero frames and reads as an empty answer.
 	if isHTMLPage(string(head)) {
-		return nil, &UpstreamError{Code: CodeServer, Message: p.Label + " 返回了 HTML 页面（可能被风控拦截）"}
+		return nil, &UpstreamError{Code: CodeServer, Message: p.Label + " It returned an HTML page (possibly blocked by risk control)"}
 	}
 
 	pump.Unread(head)
@@ -923,7 +923,7 @@ func (l *Lane) extPost(ctx context.Context, p *extPreset, body map[string]any, e
 	accts := l.extSpendable(p.Kind)
 	if len(accts) == 0 {
 		return nil, &UpstreamError{Code: CodeCredential,
-			Message: "还没有添加任何 " + p.Label + " 账号，请先在渠道页添加"}
+			Message: "Nothing added yet:  " + p.Label + " accounts; add one on the Channels page first"}
 	}
 	emitted := false
 	tracked := func(b []byte) error {
@@ -946,7 +946,7 @@ func (l *Lane) extPost(ctx context.Context, p *extPreset, body map[string]any, e
 		lastErr = ue
 		switch ue.Code {
 		case CodeQuota, CodeCredential:
-			l.logf("%s 账号 %s 不可用：%s", p.Label, acct.Label, truncate(ue.Message, 120))
+			l.logf("%s account %s is unusable: %s", p.Label, acct.Label, truncate(ue.Message, 120))
 		default:
 			// A request-shaped defect answers identically on every account.
 			return usage, ue
@@ -958,7 +958,7 @@ func (l *Lane) extPost(ctx context.Context, p *extPreset, body map[string]any, e
 	if lastErr != nil {
 		return nil, lastErr
 	}
-	return nil, &UpstreamError{Code: CodeQuota, Message: p.Label + " 账号都不可用"}
+	return nil, &UpstreamError{Code: CodeQuota, Message: p.Label + " Every account is unusable"}
 }
 
 const extMaxAccountTries = 3
@@ -990,8 +990,8 @@ func extClassify(p *extPreset, status int, payload string) *UpstreamError {
 	// spent balance as 400 or 402 and the two need opposite handling.
 	for _, mark := range []string{
 		"credit balance", "insufficient_quota", "insufficient balance",
-		"quota exceeded", "out of credits", "积分不足", "额度已用完",
-		"free limit", "daily free limit", "credits exhausted", "余额不足",
+		"quota exceeded", "out of credits", "Not enough credits", "Quota used up",
+		"free limit", "daily free limit", "credits exhausted", "Insufficient balance",
 	} {
 		if strings.Contains(low, mark) {
 			return &UpstreamError{Code: CodeQuota, Message: msg, Scope: ScopeAccount}
@@ -1004,7 +1004,7 @@ func extClassify(p *extPreset, status int, payload string) *UpstreamError {
 		"too many tokens", "exceeds the maximum",
 	} {
 		if strings.Contains(low, mark) {
-			return &UpstreamError{Code: CodeClient, Message: "上下文超出模型容量：" + msg}
+			return &UpstreamError{Code: CodeClient, Message: "The context exceeds the model's capacity: " + msg}
 		}
 	}
 	if strings.Contains(low, "not available in your region") ||
@@ -1014,7 +1014,7 @@ func extClassify(p *extPreset, status int, payload string) *UpstreamError {
 
 	switch codeForHTTP(status) {
 	case CodeCredential:
-		return &UpstreamError{Code: CodeCredential, Message: p.Label + " 登录态失效（HTTP " + itoa(status) + "）"}
+		return &UpstreamError{Code: CodeCredential, Message: p.Label + " Session expired (HTTP " + itoa(status) + "）"}
 	case CodeQuota:
 		retry := 60
 		if status == 402 {

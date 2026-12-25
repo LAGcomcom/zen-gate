@@ -53,7 +53,7 @@ func (s *Server) adminCodeartsLoginStart(w http.ResponseWriter) {
 	// Huawei Cloud login the browser session already has. Same as WorkBuddy.
 	tray.Open(authURL)
 	if s.logger != nil {
-		s.logger.Infof("CodeArts 登录已开始，授权页已在默认浏览器打开")
+		s.logger.Infof("CodeArts sign-in started; the authorization page is open in your default browser")
 	}
 	writeJSON(w, 200, map[string]any{"ok": true, "authUrl": authURL})
 }
@@ -69,14 +69,14 @@ func (s *Server) adminCodeartsLoginPoll(w http.ResponseWriter, r *http.Request) 
 	}
 	if state == "ok" {
 		acct := s.Lane.CodeArtsSnapshot()
-		s.logCat(logx.CatAdmin, "info", "CodeArts 账号已登录：%s（免费模型进入目录中）", caAccountLabel(acct))
+		s.logCat(logx.CatAdmin, "info", "CodeArts account signed in: %s (free models are entering the catalog)", caAccountLabel(acct))
 		if s.registry != nil {
 			time.AfterFunc(1500*time.Millisecond, func() {
 				if s.modelsSync != nil {
 					s.modelsSync()
 				}
 				if n := s.registry.ResyncEnabled(); n > 0 && s.logger != nil {
-					s.logger.Infof("CodeArts 渠道上线，已重新注入 %d 个已开启 Agent 的配置", n)
+					s.logger.Infof("The CodeArts channel is live; re-injected the config of %d enabled agents", n)
 				}
 			})
 		}
@@ -92,7 +92,7 @@ func (s *Server) adminCodeartsLogout(w http.ResponseWriter) {
 	s.Lane.CodeArtsLogout()
 	go s.Lane.RefreshCatalog(context.Background())
 	if s.logger != nil {
-		s.logger.Infof("CodeArts 账号已退出")
+		s.logger.Infof("The CodeArts account signed out")
 	}
 	writeJSON(w, 200, map[string]any{"ok": true})
 }

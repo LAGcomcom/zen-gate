@@ -49,7 +49,7 @@ func (s *Server) handlePool(w http.ResponseWriter, r *http.Request) {
 			"ok":       true,
 			"enabled":  false,
 			"accounts": []poolAccountView{},
-			"detail":   "账号池未启用：当前只用 Qoder IDE 的登录",
+			"detail":   "The account pool isn't enabled: only the Qoder IDE sign-in is used right now",
 		})
 		return
 	}
@@ -107,7 +107,7 @@ func (s *Server) handlePoolAccount(w http.ResponseWriter, r *http.Request) {
 	pool := s.svc.Pool()
 	if pool == nil {
 		writeOpenAIError(w, http.StatusBadRequest, "invalid_request_error",
-			"账号池未启用：当前只用 Qoder IDE 的登录，没有可管理的账号")
+			"The account pool isn't enabled: only the Qoder IDE sign-in is used right now, with no accounts to manage")
 		return
 	}
 	var in struct {
@@ -120,11 +120,11 @@ func (s *Server) handlePoolAccount(w http.ResponseWriter, r *http.Request) {
 	}
 	data, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
 	if err != nil {
-		writeOpenAIError(w, http.StatusBadRequest, "invalid_request_error", "读取请求体失败")
+		writeOpenAIError(w, http.StatusBadRequest, "invalid_request_error", "Reading the request body failed")
 		return
 	}
 	if err := json.Unmarshal(data, &in); err != nil {
-		writeOpenAIError(w, http.StatusBadRequest, "invalid_request_error", "请求体不是合法 JSON")
+		writeOpenAIError(w, http.StatusBadRequest, "invalid_request_error", "The request body isn't valid JSON")
 		return
 	}
 	id := strings.TrimSpace(in.ID)
@@ -187,7 +187,7 @@ func (s *Server) handlePoolAccount(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	case "toggle":
 		if id == "" || in.Enabled == nil {
-			writeOpenAIError(w, http.StatusBadRequest, "invalid_request_error", "缺少 id 或 enabled")
+			writeOpenAIError(w, http.StatusBadRequest, "invalid_request_error", "Missing id or enabled")
 			return
 		}
 		if err := pool.SetEnabled(id, *in.Enabled); err != nil {
@@ -198,7 +198,7 @@ func (s *Server) handlePoolAccount(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	case "primary":
 		if id == "" {
-			writeOpenAIError(w, http.StatusBadRequest, "invalid_request_error", "缺少 id")
+			writeOpenAIError(w, http.StatusBadRequest, "invalid_request_error", "Missing id")
 			return
 		}
 		if err := pool.MoveFirst(id); err != nil {
@@ -209,7 +209,7 @@ func (s *Server) handlePoolAccount(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	case "delete":
 		if id == "" {
-			writeOpenAIError(w, http.StatusBadRequest, "invalid_request_error", "缺少 id")
+			writeOpenAIError(w, http.StatusBadRequest, "invalid_request_error", "Missing id")
 			return
 		}
 		if err := pool.Delete(id); err != nil {
@@ -220,6 +220,6 @@ func (s *Server) handlePoolAccount(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	default:
 		writeOpenAIError(w, http.StatusBadRequest, "invalid_request_error",
-			"未知操作：可用 import / toggle / primary / delete / login-start / login-poll / login-cancel")
+			"Unknown operation: import / toggle / primary / delete / login-start / login-poll / login-cancel are available")
 	}
 }

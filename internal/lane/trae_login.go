@@ -97,7 +97,7 @@ func (l *Lane) TraeLoginStart() (string, error) {
 	if err != nil {
 		ln, err = net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
-			return "", fmt.Errorf("无法监听本地回调端口：%v", err)
+			return "", fmt.Errorf("Can't listen on the local callback port: %v", err)
 		}
 		port = ln.Addr().(*net.TCPAddr).Port
 	}
@@ -126,7 +126,7 @@ func (l *Lane) TraeLoginStart() (string, error) {
 	select {
 	case serveErr := <-errc:
 		_ = ln.Close()
-		return "", fmt.Errorf("回调服务启动失败：%v", serveErr)
+		return "", fmt.Errorf("Starting the callback service failed: %v", serveErr)
 	case <-time.After(300 * time.Millisecond):
 		// Serving; the handoff URL can go out.
 	}
@@ -181,9 +181,9 @@ func (p *traePendingLogin) handleCallback(w http.ResponseWriter, r *http.Request
 
 	finish := func(msg string) {
 		w.Header().Set("content-type", "text/html; charset=utf-8")
-		_, _ = w.Write([]byte("<!doctype html><meta charset=utf-8><title>登录完成</title>" +
+		_, _ = w.Write([]byte("<!doctype html><meta charset=utf-8><title>Sign-in complete</title>" +
 			"<body style=\"font:15px system-ui;padding:40px;text-align:center\">" + msg +
-			"<p style=\"color:#888;font-size:13px\">可以关闭此页面回到 zen-gate。</p></body>"))
+			"<p style=\"color:#888;font-size:13px\">You can close this page and go back to zen-gate.</p></body>"))
 		p.mu.Lock()
 		p.result = "ok"
 		p.mu.Unlock()
@@ -196,19 +196,19 @@ func (p *traePendingLogin) handleCallback(w http.ResponseWriter, r *http.Request
 		// stops spinning, but only the second one is actionable.
 		if code := traeCallbackAuthCode(q, parseTraeJSONParam(q.Get("authCodeInfo"))); code != "" {
 			p.mu.Lock()
-			p.err = "上游回调了 PKCE 授权码（code/authCodeInfo），本版本只支持直传 token 的流程；" +
-				"请确认 TRAE 授权页是否已切换到新流程"
+			p.err = "The upstream returned a PKCE authorization code (code/authCodeInfo); this version only supports the direct-token flow;" +
+				"Check whether the TRAE authorization page has moved to the new flow"
 			p.mu.Unlock()
-			finish("授权未完成：TRAE 走了 PKCE 流程，本版本暂不支持。")
+			finish("Authorization not finished: TRAE uses the PKCE flow, which this version doesn't support yet.")
 			return
 		}
 		// A callback with no token at all is a real outcome (the console sent
 		// the user back without approving). Settle it as a failure rather than
 		// leaving the flow hanging.
 		p.mu.Lock()
-		p.err = "回调未携带 token（可能取消了授权）"
+		p.err = "The callback carried no token (the authorization may have been cancelled)"
 		p.mu.Unlock()
-		finish("授权未完成：回调里没有 token。")
+		finish("Authorization not finished: the callback has no token.")
 		return
 	}
 
@@ -251,7 +251,7 @@ func (p *traePendingLogin) handleCallback(w http.ResponseWriter, r *http.Request
 	p.mu.Lock()
 	p.acct = acct
 	p.mu.Unlock()
-	finish("登录成功，账号已保存。")
+	finish("Signed in; the account is saved.")
 }
 
 // TraeLoginPoll waits for the callback. It blocks until the browser comes back,
@@ -263,14 +263,14 @@ func (l *Lane) TraeLoginPoll() (string, error) {
 	pend := traeLoginCur
 	traeLoginMu.Unlock()
 	if pend == nil {
-		return "", fmt.Errorf("没有进行中的 TRAE 登录")
+		return "", fmt.Errorf("No TRAE sign-in in progress")
 	}
 	select {
 	case <-pend.done:
 	case <-time.After(3 * time.Second):
 		if time.Since(pend.startAt) > traeLoginTTL {
 			l.traeLoginClose()
-			return "", fmt.Errorf("登录已超时，请重新开始")
+			return "", fmt.Errorf("Sign-in timed out, please start again")
 		}
 		return "pending", nil
 	}
@@ -282,7 +282,7 @@ func (l *Lane) TraeLoginPoll() (string, error) {
 		return "", fmt.Errorf("%s", errText)
 	}
 	if acct.AccessToken == "" && acct.RefreshToken == "" {
-		return "", fmt.Errorf("登录未完成")
+		return "", fmt.Errorf("Sign-in not finished")
 	}
 	l.traeUpsert(acct)
 	go l.RefreshCatalog(context.Background())

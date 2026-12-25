@@ -172,7 +172,7 @@ func (s *Server) ApplyLogSettings(cfg *store.Config) {
 	s.logger.SetCategories(cats)
 	s.logger.SetFileLevel(cfg.LogLevel)
 	s.logger.SetKeepDays(cfg.LogKeepDays)
-	s.logCat(logx.CatLifecycle, "info", "日志：记录 %s，文件级别 %s，保留 %d 天",
+	s.logCat(logx.CatLifecycle, "info", "Logs: recording %s, file level %s, keeping %d days",
 		strings.Join(enabledCats(cats), ","), effectiveLogLevel(cfg.LogLevel), effectiveKeepDays(cfg.LogKeepDays))
 }
 
@@ -274,7 +274,7 @@ func New(l *lane.Lane, st *store.Store) *Server {
 		})
 		_ = st.Save()
 		if s.logger != nil {
-			s.logger.Infof("供应商 %s 拒绝缓存字段，已记住并改发纯请求体", providerID)
+			s.logger.Infof("Provider %s rejected the cache field; noted, and a plain request body is sent from now on", providerID)
 		}
 	})
 	mux := http.NewServeMux()
@@ -899,31 +899,31 @@ func (s *Server) handleCodexCatalog(w http.ResponseWriter, r *http.Request) {
 	// The comparator itself is shared with /v1/models: two pickers, one truth.
 	s.sortPickerEntries(models)
 	levels := []map[string]any{
-		{"effort": "low", "description": "轻量，最省额度"},
-		{"effort": "medium", "description": "均衡"},
-		{"effort": "high", "description": "深思"},
+		{"effort": "low", "description": "Light, spends the least quota"},
+		{"effort": "medium", "description": "Balanced"},
+		{"effort": "high", "description": "Deep"},
 	}
 	out := []map[string]any{}
 	for _, m := range models {
-		desc := "免费车道 · 当前不可用"
+		desc := "Free lane · unavailable right now"
 		if name, ok := customName[m.ID]; ok {
-			desc = "自定义 API · " + name
+			desc = "Custom API · " + name
 		} else {
 			switch stateOf(m.ID) {
 			case lane.StateAvailable:
-				desc = "免费车道 · 实测可用"
+				desc = "Free lane · measured usable"
 			case lane.StateThrottled:
-				desc = "免费车道 · 已限额，稍后恢复"
+				desc = "Free lane · limit reached, recovering later"
 			case lane.StateUnknown:
-				desc = "免费车道 · 尚未探测"
+				desc = "Free lane · not probed yet"
 			}
 			if m.RegionSensitive {
-				desc += " · 可能被地区门拦截"
+				desc += " · may be blocked by the region gate"
 			}
 		}
 		lv := levels
 		if !m.Reasoning {
-			lv = []map[string]any{{"effort": "medium", "description": "默认"}}
+			lv = []map[string]any{{"effort": "medium", "description": "Default"}}
 		}
 		mods := []string{"text"}
 		if m.Vision {

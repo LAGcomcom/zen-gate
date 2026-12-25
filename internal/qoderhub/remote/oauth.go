@@ -94,7 +94,7 @@ type deviceRealm struct {
 
 var deviceRealms = map[string]deviceRealm{
 	"cn": {
-		Name:       "国内版",
+		Name:       "CN edition",
 		OpenAPI:    "https://openapi.qoder.com.cn",
 		Website:    "https://qoder.com.cn",
 		ClientID:   "1c5e33e1-364d-4ce6-b02c-acaa81274a5c",
@@ -106,7 +106,7 @@ var deviceRealms = map[string]deviceRealm{
 		DashedNonc: true,
 	},
 	"intl": {
-		Name:       "国际版",
+		Name:       "International edition",
 		OpenAPI:    "https://openapi.qoder.sh",
 		Website:    "https://qoder.com",
 		ClientID:   "e883ade2-e6e3-4d6d-adf7-f92ceff5fdcb",
@@ -191,7 +191,7 @@ func (d *DeviceLogins) realmConfig(name string) (deviceRealm, string, error) {
 	}
 	cfg, ok := deviceRealms[key]
 	if !ok {
-		return deviceRealm{}, "", fmt.Errorf("未知的 Qoder 区域：%s（可用 cn / intl）", name)
+		return deviceRealm{}, "", fmt.Errorf("Unknown Qoder region: %s (cn / intl are available)", name)
 	}
 	if v := strings.TrimRight(strings.TrimSpace(d.OpenAPI), "/"); v != "" {
 		cfg.OpenAPI = v
@@ -275,11 +275,11 @@ func (d *DeviceLogins) Poll(state string) (DeviceResult, error) {
 	info, ok := d.pending[state]
 	d.mu.Unlock()
 	if !ok {
-		return DeviceResult{Status: DeviceUnknown, Message: "这次授权已失效，请重新点「授权登录」"}, nil
+		return DeviceResult{Status: DeviceUnknown, Message: "This authorization has expired; click Authorize again"}, nil
 	}
 	if time.Since(info.created) > d.ttl() {
 		d.Cancel(state)
-		return DeviceResult{Status: DeviceExpired, Message: "授权窗口已过期（10 分钟），请重新发起"}, nil
+		return DeviceResult{Status: DeviceExpired, Message: "The authorization window expired (10 minutes); start it again"}, nil
 	}
 	cfg, _, err := d.realmConfig(info.realm)
 	if err != nil {
@@ -298,17 +298,17 @@ func (d *DeviceLogins) Poll(state string) (DeviceResult, error) {
 	req.Header.Set("User-Agent", devicePollUserAgent)
 	resp, err := d.client().Do(req)
 	if err != nil {
-		return DeviceResult{Status: DevicePending, Message: "等待浏览器完成授权（网络抖动，继续轮询）"}, nil
+		return DeviceResult{Status: DevicePending, Message: "Waiting for the browser to finish authorization (network hiccup, still polling)"}, nil
 	}
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusAccepted {
-		return DeviceResult{Status: DevicePending, Message: "等待浏览器完成 Qoder 授权"}, nil
+		return DeviceResult{Status: DevicePending, Message: "Waiting for the browser to finish Qoder authorization"}, nil
 	}
 	if resp.StatusCode != http.StatusOK {
 		return DeviceResult{
 			Status:  DeviceFailed,
-			Message: fmt.Sprintf("授权轮询返回 HTTP %d：%s", resp.StatusCode, truncateNote(string(body))),
+			Message: fmt.Sprintf("Authorization polling returned HTTP %d: %s", resp.StatusCode, truncateNote(string(body))),
 		}, nil
 	}
 	var payload struct {
@@ -322,14 +322,14 @@ func (d *DeviceLogins) Poll(state string) (DeviceResult, error) {
 	if json.Unmarshal(body, &payload) != nil {
 		// A grant that is not JSON yet is still pending: the endpoint answers
 		// 200 with an empty object while the user is mid-login.
-		return DeviceResult{Status: DevicePending, Message: "等待浏览器完成 Qoder 授权"}, nil
+		return DeviceResult{Status: DevicePending, Message: "Waiting for the browser to finish Qoder authorization"}, nil
 	}
 	token := strings.TrimSpace(payload.Token)
 	if token == "" {
 		token = strings.TrimSpace(payload.DeviceToken)
 	}
 	if token == "" {
-		return DeviceResult{Status: DevicePending, Message: "等待浏览器完成 Qoder 授权"}, nil
+		return DeviceResult{Status: DevicePending, Message: "Waiting for the browser to finish Qoder authorization"}, nil
 	}
 
 	uid := strings.TrimSpace(payload.UserID)
@@ -368,7 +368,7 @@ func (d *DeviceLogins) Poll(state string) (DeviceResult, error) {
 
 	label := name
 	if label == "" {
-		label = "Qoder 账号 " + shortUID(uid)
+		label = "Qoder account " + shortUID(uid)
 	}
 	return DeviceResult{
 		Status:    DeviceOK,

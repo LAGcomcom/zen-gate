@@ -38,18 +38,18 @@ func (s *Server) OpenRefPull(ctx context.Context) int {
 	// Declarations first: they correct the curated guesses, and the
 	// normalized pass below must not re-decide a row they just settled.
 	if dev, err := openref.FetchModelsDev(ctx, client); err != nil {
-		s.logCat(logx.CatApp, "warn", "models.dev 目录拉取失败（保留上次结果）: %v", err)
+		s.logCat(logx.CatApp, "warn", "Fetching the models.dev catalog failed (keeping the previous result): %v", err)
 	} else if applied := openref.ApplyExact(s.Store, cat, dev); len(applied) > 0 {
-		s.logCat(logx.CatApp, "info", "上游声明已修正 %d 个模型的能力（来源「上游声明」，实测一次即夺回）: %s",
+		s.logCat(logx.CatApp, "info", "The upstream declaration corrected %d models' capabilities (source \"upstream declared\"; one measurement takes it back): %s",
 			len(applied), openref.Summary(applied))
 		total += len(applied)
 	}
 
 	meta, err := openref.Fetch(ctx, client)
 	if err != nil {
-		s.logCat(logx.CatApp, "warn", "公开容量参考拉取失败（保留上次结果）: %v", err)
+		s.logCat(logx.CatApp, "warn", "Fetching the public capacity reference failed (keeping the previous result): %v", err)
 	} else if applied := openref.Apply(s.Store, cat, meta); len(applied) > 0 {
-		s.logCat(logx.CatApp, "info", "公开容量参考已补全 %d 个模型（来源记为「上游声明」，实测一次即夺回）: %s",
+		s.logCat(logx.CatApp, "info", "The public capacity reference filled in %d models (source recorded as \"upstream declared\"; one measurement takes it back): %s",
 			len(applied), openref.Summary(applied))
 		total += len(applied)
 	}

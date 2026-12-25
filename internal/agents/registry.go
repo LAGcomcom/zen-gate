@@ -156,19 +156,19 @@ func (r *Registry) detectViews() []View {
 			v.Detail = enDetail
 		}
 		if installed && id == "dsh" && processRunning("DeepSeek Harness") {
-			v.Warn = "DeepSeek Harness 正在运行，启用/停用后需重启应用生效"
+			v.Warn = "DeepSeek Harness is running; restart the app after enabling or disabling"
 		}
 		if installed && id == "zcode" && processRunning("ZCode") {
-			v.Warn = "ZCode 正在运行，启用后需重启 ZCode 生效"
+			v.Warn = "ZCode is running; restart ZCode for the change to apply"
 		}
 		if installed && id == "workbuddy" && processRunning("WorkBuddy") {
-			v.Warn = "WorkBuddy 正在运行，配置保存后约 1 秒自动热加载，无需重启"
+			v.Warn = "WorkBuddy is running; the config hot-reloads about a second after saving, no restart needed"
 		}
 		if installed && id == "workbuddy-ai" && processRunning("WorkBuddy AI") {
-			v.Warn = "WorkBuddy AI 正在运行，配置保存后约 1 秒自动热加载，无需重启"
+			v.Warn = "WorkBuddy AI is running; the config hot-reloads about a second after saving, no restart needed"
 		}
 		if installed && id == "qoder" && processRunning("Qoder CN", "Qoder") {
-			v.Warn = "Qoder 正在运行，若模型列表未刷新请重启 Qoder 生效"
+			v.Warn = "Qoder is running; restart Qoder if the model list doesn't refresh"
 		}
 		out = append(out, v)
 	}

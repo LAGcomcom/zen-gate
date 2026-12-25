@@ -318,7 +318,7 @@ func (l *Lane) MarkThrottled(model string, retryAfterSec int) {
 	l.throttle.MarkThrottled(model, retryAfterSec)
 	l.mu.Lock()
 	l.availability[model] = ProbeResult{Model: model, State: StateThrottled,
-		At: time.Now().UnixMilli(), Detail: "实时限额（等待恢复）"}
+		At: time.Now().UnixMilli(), Detail: "Live limit (waiting to recover)"}
 	l.mu.Unlock()
 	l.fireChange()
 }
@@ -344,7 +344,7 @@ func (l *Lane) NoteRealSuccess(model string) {
 		return
 	}
 	l.availability[model] = ProbeResult{Model: model, State: StateAvailable,
-		At: now.UnixMilli(), Detail: "真实请求成功（实测可用）"}
+		At: now.UnixMilli(), Detail: "real request succeeded (measured usable)"}
 	l.mu.Unlock()
 	l.throttle.MarkOK(model)
 	l.fireChange()
@@ -795,7 +795,7 @@ func (l *Lane) ProbeRound(ctx context.Context, manual bool) {
 			// 正常服务 (#123)。
 			l.mu.Lock()
 			l.availability[m.ID] = ProbeResult{Model: m.ID, State: StateAvailable,
-				At: time.Now().UnixMilli(), Detail: "在列（免费池名单即判定）"}
+				At: time.Now().UnixMilli(), Detail: "Listed (the free-pool list decides it)"}
 			allThrottled = false
 			l.mu.Unlock()
 			continue
@@ -889,7 +889,7 @@ func (l *Lane) ProbeOneCtx(ctx context.Context, model string) ProbeResult {
 		// Presence in the free-pool roster is the verdict; probing would only
 		// spend a scheduling slot.
 		r = ProbeResult{Model: entry.ID, State: StateAvailable, At: time.Now().UnixMilli(),
-			Detail: "在列（免费池名单即判定）"}
+			Detail: "Listed (the free-pool list decides it)"}
 		l.applyVerdict(model, r)
 	} else {
 		// The button asks "can this model answer right now", so the raw verdict

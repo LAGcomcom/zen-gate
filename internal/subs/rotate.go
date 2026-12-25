@@ -175,7 +175,7 @@ func (m *Manager) Dial(ctx context.Context, network, addr string) (net.Conn, err
 		m.warmNode(h.ID)
 		return conn, nil
 	}
-	return nil, fmt.Errorf("所有订阅节点都拨号失败(%d 个健康节点)", m.Healthy())
+	return nil, fmt.Errorf("Every subscription node failed to dial (%d healthy nodes)", m.Healthy())
 }
 
 // nextNode atomically walks the alive list round-robin.
@@ -189,7 +189,7 @@ func (m *Manager) nextNode() (*NodeHealth, error) {
 		}
 	}
 	if len(alive) == 0 {
-		return nil, fmt.Errorf("没有健康节点——请刷新订阅或检查节点")
+		return nil, fmt.Errorf("No healthy nodes: refresh the subscription or check the nodes")
 	}
 	idx := int(m.rr.Add(1)-1) % len(alive)
 	return alive[idx], nil

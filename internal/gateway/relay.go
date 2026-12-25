@@ -533,13 +533,13 @@ func (in *providerIn) normalize() error {
 		in.Protocol = store.ProtocolOpenAI
 	}
 	if in.Name == "" {
-		return errAdmin("名称不能为空")
+		return errAdmin("The name can't be empty")
 	}
 	if in.BaseURL == "" {
-		return errAdmin("Base URL 不能为空")
+		return errAdmin("Base URL can't be empty")
 	}
 	if in.Protocol != store.ProtocolOpenAI && in.Protocol != store.ProtocolAnthropic {
-		return errAdmin("协议只支持 openai / anthropic")
+		return errAdmin("The protocol must be openai or anthropic")
 	}
 	return nil
 }
@@ -593,7 +593,7 @@ func (s *Server) adminProviderSave(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if !found {
-			writeJSON(w, 404, map[string]any{"ok": false, "error": "供应商不存在: " + in.ID})
+			writeJSON(w, 404, map[string]any{"ok": false, "error": "Provider not found: " + in.ID})
 			return
 		}
 		// The edit happens on the copy Mutate publishes, never on the snapshot
@@ -634,7 +634,7 @@ func (s *Server) adminProviderSave(w http.ResponseWriter, r *http.Request) {
 		if s.tagger != nil && len(models) > 0 {
 			s.tagger.Enqueue(models...)
 		}
-		s.logCat(logx.CatAdmin, "info", "自定义供应商已更新: %s (%s)", in.Name, in.ID)
+		s.logCat(logx.CatAdmin, "info", "Custom provider updated: %s (%s)", in.Name, in.ID)
 		writeJSON(w, 200, map[string]any{"ok": true, "id": in.ID})
 		return
 	}
@@ -659,7 +659,7 @@ func (s *Server) adminProviderSave(w http.ResponseWriter, r *http.Request) {
 	if s.tagger != nil && len(p.Models) > 0 {
 		s.tagger.Enqueue(p.Models...)
 	}
-	s.logCat(logx.CatAdmin, "info", "自定义供应商已添加: %s (%s, %d 模型)", p.Name, p.ID, len(p.Models))
+	s.logCat(logx.CatAdmin, "info", "Custom provider added: %s (%s, %d models)", p.Name, p.ID, len(p.Models))
 	writeJSON(w, 200, map[string]any{"ok": true, "id": p.ID})
 }
 
@@ -688,12 +688,12 @@ func (s *Server) adminProviderDelete(w http.ResponseWriter, r *http.Request) {
 				writeJSON(w, 500, map[string]any{"ok": false, "error": err.Error()})
 				return
 			}
-			s.logCat(logx.CatAdmin, "info", "自定义供应商已删除: %s (%s)", name, in.ID)
+			s.logCat(logx.CatAdmin, "info", "Custom provider deleted: %s (%s)", name, in.ID)
 			writeJSON(w, 200, map[string]any{"ok": true})
 			return
 		}
 	}
-	writeJSON(w, 404, map[string]any{"ok": false, "error": "供应商不存在: " + in.ID})
+	writeJSON(w, 404, map[string]any{"ok": false, "error": "Provider not found: " + in.ID})
 }
 
 // adminProviderModels fetches a provider's /models listing live. With an id it
@@ -721,7 +721,7 @@ func (s *Server) adminProviderModels(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if !found {
-			writeJSON(w, 404, map[string]any{"ok": false, "error": "供应商不存在: " + in.ID})
+			writeJSON(w, 404, map[string]any{"ok": false, "error": "Provider not found: " + in.ID})
 			return
 		}
 		catalog, err := relay.FetchModelCatalog(ctx, p.BaseURL, relay.FirstKey(&p), p.Protocol)
@@ -758,7 +758,7 @@ func (s *Server) adminProviderModels(w http.ResponseWriter, r *http.Request) {
 				}
 			})
 			if !applied {
-				writeJSON(w, 404, map[string]any{"ok": false, "error": "供应商不存在: " + in.ID})
+				writeJSON(w, 404, map[string]any{"ok": false, "error": "Provider not found: " + in.ID})
 				return
 			}
 			if err := s.Store.Save(); err != nil {
@@ -768,7 +768,7 @@ func (s *Server) adminProviderModels(w http.ResponseWriter, r *http.Request) {
 			if s.tagger != nil && kept > 0 {
 				s.tagger.Enqueue(merged...)
 			}
-			s.logCat(logx.CatAdmin, "info", "自定义供应商模型已刷新: %s (保留 %d 个勾选)", name, kept)
+			s.logCat(logx.CatAdmin, "info", "Custom provider models refreshed: %s (%d selections kept)", name, kept)
 		}
 		writeJSON(w, 200, map[string]any{"ok": true, "models": models, "catalog": catalog,
 			"saved":       shouldSave,

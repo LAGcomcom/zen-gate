@@ -427,11 +427,11 @@ func readTraeSSE(src io.Reader, onEvent func(traeEvent) error) (*Usage, error) {
 func traeClassifyEvent(code int, message string) *UpstreamError {
 	msg := truncate(strings.TrimSpace(message), 300)
 	if msg == "" {
-		msg = "TRAE 返回 code " + itoa(code)
+		msg = "TRAE returned code " + itoa(code)
 	}
 	switch code {
 	case 4006:
-		return &UpstreamError{Code: CodeClient, Message: "上下文超出模型容量：" + msg}
+		return &UpstreamError{Code: CodeClient, Message: "The context exceeds the model's capacity: " + msg}
 	case 1005:
 		// The plan does not include this model. Deterministic for the day.
 		return &UpstreamError{Code: CodeQuota, Message: msg, Scope: ScopeModel, RetryAfter: 12 * 3600}
@@ -446,7 +446,7 @@ func traeClassifyEvent(code int, message string) *UpstreamError {
 		// All three are request defects: another account answers identically.
 		return &UpstreamError{Code: CodeClient, Message: msg}
 	case 9004:
-		return &UpstreamError{Code: CodeCredential, Message: "TRAE 凭据缺 device_id：" + msg}
+		return &UpstreamError{Code: CodeCredential, Message: "The TRAE credential is missing device_id: " + msg}
 	case 3003:
 		return &UpstreamError{Code: CodeServer, Message: msg}
 	default:

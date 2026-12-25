@@ -136,7 +136,7 @@ func (m *Manager) DialThrough(ctx context.Context, network, addr, nodeID string)
 	}
 	m.mu.Unlock()
 	if !found {
-		return nil, fmt.Errorf("出口不存在: %s", nodeID)
+		return nil, fmt.Errorf("The egress doesn't exist: %s", nodeID)
 	}
 	return m.dialVia(ctx, network, addr, snap)
 }
@@ -178,7 +178,7 @@ func (m *Manager) dialVia(ctx context.Context, network, addr string, h NodeHealt
 	cd, ok := dialer.(proxy.ContextDialer)
 	if !ok {
 		m.park(h.ID)
-		return nil, fmt.Errorf("socks5 dialer 不支持 context")
+		return nil, fmt.Errorf("the socks5 dialer doesn't support context")
 	}
 	conn, derr := cd.DialContext(ctx, network, addr)
 	if derr != nil {

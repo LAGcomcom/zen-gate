@@ -58,14 +58,14 @@ func extractSingBoxBinary(archive []byte, assetName, exeName, dest string) error
 	case strings.HasSuffix(lower, ".tar.gz"):
 		return extractFromTarGz(archive, exeName, dest)
 	default:
-		return fmt.Errorf("不认识的 sing-box 资产格式: %s", assetName)
+		return fmt.Errorf("Unrecognised sing-box asset format: %s", assetName)
 	}
 }
 
 func extractFromZip(archive []byte, exeName, dest string) error {
 	zr, err := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
 	if err != nil {
-		return fmt.Errorf("解压 sing-box 失败: %w", err)
+		return fmt.Errorf("Extracting sing-box failed: %w", err)
 	}
 	for _, f := range zr.File {
 		if !isExeEntry(f.Name, exeName) {
@@ -78,13 +78,13 @@ func extractFromZip(archive []byte, exeName, dest string) error {
 		defer rc.Close()
 		return writeExecutable(dest, rc)
 	}
-	return fmt.Errorf("压缩包里没有 %s", exeName)
+	return fmt.Errorf("The archive contains no %s", exeName)
 }
 
 func extractFromTarGz(archive []byte, exeName, dest string) error {
 	gz, err := gzip.NewReader(bytes.NewReader(archive))
 	if err != nil {
-		return fmt.Errorf("解压 sing-box 失败: %w", err)
+		return fmt.Errorf("Extracting sing-box failed: %w", err)
 	}
 	defer gz.Close()
 	tr := tar.NewReader(gz)
@@ -94,7 +94,7 @@ func extractFromTarGz(archive []byte, exeName, dest string) error {
 			break
 		}
 		if err != nil {
-			return fmt.Errorf("解压 sing-box 失败: %w", err)
+			return fmt.Errorf("Extracting sing-box failed: %w", err)
 		}
 		if hdr.Typeflag != tar.TypeReg || !isExeEntry(hdr.Name, exeName) {
 			continue
@@ -103,7 +103,7 @@ func extractFromTarGz(archive []byte, exeName, dest string) error {
 		// to happen here rather than after the loop breaks.
 		return writeExecutable(dest, tr)
 	}
-	return fmt.Errorf("压缩包里没有 %s", exeName)
+	return fmt.Errorf("The archive contains no %s", exeName)
 }
 
 // isExeEntry matches the executable by base name, so an archive that nests it

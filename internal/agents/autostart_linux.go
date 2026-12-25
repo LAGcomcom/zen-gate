@@ -57,7 +57,7 @@ func AutostartSet(enable bool) error {
 	content := "[Desktop Entry]\n" +
 		"Type=Application\n" +
 		"Name=Zen Gate\n" +
-		"Comment=本地免费模型网关\n" +
+		"Comment=Local free-model gateway\n" +
 		"Exec=\"" + exe + "\"\n" +
 		"Icon=zen-gate\n" +
 		"Terminal=false\n" +

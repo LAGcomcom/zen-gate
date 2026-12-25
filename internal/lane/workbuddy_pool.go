@@ -174,7 +174,7 @@ func acctLabel(a WBAccount) string {
 		name = strings.TrimSpace(a.ID)
 	}
 	if name == "" {
-		return "未命名账号"
+		return "Unnamed account"
 	}
 	return wbPhoneRe.ReplaceAllStringFunc(name, func(m string) string {
 		if len(m) < 8 {
@@ -517,7 +517,7 @@ func (l *Lane) wbEarliestRecovery(model string) int {
 // above us) knows whether waiting is worth it.
 func (l *Lane) wbAllBusyError(model string) *UpstreamError {
 	wait := l.wbEarliestRecovery(model)
-	msg := "所有 WorkBuddy 账号都在限流窗口内"
+	msg := "Every WorkBuddy account is inside a rate-limit window"
 	if d := l.wbAccountDigest(); d != "" {
 		msg += "：" + d
 	}
@@ -526,7 +526,7 @@ func (l *Lane) wbAllBusyError(model string) *UpstreamError {
 
 // wbNoAccountError is the "nothing to log into" refusal.
 func (l *Lane) wbNoAccountError() *UpstreamError {
-	return &UpstreamError{Code: CodeCredential, Message: "WorkBuddy 账号未登录或已停用"}
+	return &UpstreamError{Code: CodeCredential, Message: "The WorkBuddy account isn't signed in or is disabled"}
 }
 
 // ---- cooldown bookkeeping --------------------------------------------------
@@ -673,15 +673,15 @@ func (l *Lane) wbAccountDigest() string {
 		var note string
 		switch {
 		case s.authBad:
-			note = "需重新登录"
+			note = "Sign in again"
 		case s.breakerUntil > nowMS():
-			note = "熔断中"
+			note = "Circuit open"
 		case s.cooled[wbAllCool] > nowMS():
-			note = "限流到 " + time.UnixMilli(s.cooled[wbAllCool]).Format("15:04")
+			note = "Rate-limited until " + time.UnixMilli(s.cooled[wbAllCool]).Format("15:04")
 		case !s.acct.Enabled:
-			note = "已停用"
+			note = "Disabled"
 		default:
-			note = "可用"
+			note = "Available"
 		}
 		s.mu.Unlock()
 		parts = append(parts, label+"("+note+")")

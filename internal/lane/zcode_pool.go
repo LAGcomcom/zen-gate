@@ -164,7 +164,7 @@ func zcodeFetchConfigs(ctx context.Context, acct ZCodeAccount) ([]zcodeConfigRow
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, &UpstreamError{Code: CodeServer,
-			Message: "ZCode 模型目录 HTTP " + itoa(resp.StatusCode) + ": " + truncate(string(raw), 200)}
+			Message: "ZCode model catalog HTTP " + itoa(resp.StatusCode) + ": " + truncate(string(raw), 200)}
 	}
 
 	var parsed struct {
@@ -186,7 +186,7 @@ func zcodeFetchConfigs(ctx context.Context, acct ZCodeAccount) ([]zcodeConfigRow
 	}
 	if err := json.Unmarshal(raw, &parsed); err != nil {
 		return nil, &UpstreamError{Code: CodeServer,
-			Message: "ZCode 模型目录响应无法解析: " + truncate(string(raw), 200)}
+			Message: "The ZCode model catalog response can't be parsed: " + truncate(string(raw), 200)}
 	}
 
 	rows := make([]zcodeConfigRow, 0, len(parsed.Data.BuiltinModels))
@@ -248,7 +248,7 @@ func zcodeBuildCatalog(rows []zcodeConfigRow) []ModelInfo {
 		out = append(out, ModelInfo{
 			ID:                 r.ModelID,
 			Name:               r.Name,
-			Blurb:              "ZCode 账号渠道（智谱），额度按 token 计量；提示词可能被上游记录",
+			Blurb:              "ZCode account channel (Zhipu); quota is measured in tokens; prompts may be logged upstream",
 			Wire:               "messages",
 			Channel:            ChannelZCode,
 			Vision:             r.Vision,
@@ -367,7 +367,7 @@ func (l *Lane) zcodeChat(ctx context.Context, body map[string]any, acct ZCodeAcc
 	// it: a marketing page containing the digits "1005" would otherwise bench a
 	// healthy account until midnight.
 	if isHTMLPage(string(head)) {
-		return nil, &UpstreamError{Code: CodeServer, Message: "ZCode 返回了 HTML 页面（边缘节点）"}
+		return nil, &UpstreamError{Code: CodeServer, Message: "ZCode returned an HTML page (edge node)"}
 	}
 
 	pump.Unread(head)
@@ -419,23 +419,23 @@ func zcodeClassify(status int, payload string) *UpstreamError {
 
 	switch code {
 	case 3012:
-		return &UpstreamError{Code: CodeCredential, Message: "ZCode 风控拦截（3012）：" + msg, Scope: ScopeAccount}
+		return &UpstreamError{Code: CodeCredential, Message: "ZCode risk control blocked it (3012): " + msg, Scope: ScopeAccount}
 	case 1005, 1113:
 		return &UpstreamError{Code: CodeQuota, Message: msg, Scope: ScopeAccount}
 	case 3007, 3009:
 		return &UpstreamError{Code: CodeQuota, Message: msg, RetryAfter: 30, Scope: ScopeModel}
 	case 1002:
-		return &UpstreamError{Code: CodeCredential, Message: "ZCode 登录态失效（1002）：" + msg}
+		return &UpstreamError{Code: CodeCredential, Message: "The ZCode session expired (1002): " + msg}
 	}
 
 	switch {
 	case status == 401 || status == 403:
-		return &UpstreamError{Code: CodeCredential, Message: "ZCode 登录态失效（HTTP " + itoa(status) + "）"}
+		return &UpstreamError{Code: CodeCredential, Message: "The ZCode session expired (HTTP " + itoa(status) + "）"}
 	case status == 429:
 		return &UpstreamError{Code: CodeQuota, Message: msg, RetryAfter: 60}
 	case status == 405:
 		// The identity-block gate. Do not retry: the account is already cooling.
-		return &UpstreamError{Code: CodeCredential, Message: "ZCode 拒绝请求形状（405，身份块缺失或被风控）：" + msg, Scope: ScopeAccount}
+		return &UpstreamError{Code: CodeCredential, Message: "ZCode rejected the request shape (405, identity block missing or risk control):" + msg, Scope: ScopeAccount}
 	case status >= 500:
 		return &UpstreamError{Code: CodeServer, Message: msg}
 	case status >= 400:

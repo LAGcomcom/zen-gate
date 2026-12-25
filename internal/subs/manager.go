@@ -138,7 +138,7 @@ func (m *Manager) Download(ctx context.Context) (string, error) {
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("查询 sing-box 发布失败: %w", err)
+		return "", fmt.Errorf("Querying the sing-box release failed: %w", err)
 	}
 	defer resp.Body.Close()
 	data, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
@@ -168,20 +168,20 @@ func (m *Manager) Download(ctx context.Context) (string, error) {
 		}
 	}
 	if assetURL == "" {
-		return "", fmt.Errorf("发布 %s 中没有 %s 资产", rel.TagName, want)
+		return "", fmt.Errorf("Release %s has no %s asset", rel.TagName, want)
 	}
-	m.log("下载 sing-box %s …", rel.TagName)
+	m.log("Downloading sing-box %s …", rel.TagName)
 	req, err = http.NewRequestWithContext(ctx, http.MethodGet, assetURL, nil)
 	if err != nil {
 		return "", err
 	}
 	resp, err = client.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("下载 sing-box 失败: %w", err)
+		return "", fmt.Errorf("Downloading sing-box failed: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return "", fmt.Errorf("下载 sing-box 失败: HTTP %d", resp.StatusCode)
+		return "", fmt.Errorf("Downloading sing-box failed: HTTP %d", resp.StatusCode)
 	}
 	zbuf, err := io.ReadAll(io.LimitReader(resp.Body, 64<<20))
 	if err != nil {
@@ -195,7 +195,7 @@ func (m *Manager) Download(ctx context.Context) (string, error) {
 	if err := extractSingBoxBinary(zbuf, assetName, singBoxExeName(goos), out); err != nil {
 		return "", err
 	}
-	m.log("sing-box 已就绪: %s", out)
+	m.log("sing-box is ready: %s", out)
 	return out, nil
 }
 
@@ -204,7 +204,7 @@ func (m *Manager) Download(ctx context.Context) (string, error) {
 func (m *Manager) Refresh(ctx context.Context) error {
 	cfg := m.st.Config()
 	if !cfg.SubsEnabled {
-		return fmt.Errorf("订阅轮询未启用")
+		return fmt.Errorf("Subscription rotation isn't enabled")
 	}
 	var nodes []Node
 	var errs []string
@@ -218,14 +218,14 @@ func (m *Manager) Refresh(ctx context.Context) error {
 			errs = append(errs, fmt.Sprintf("%s: %v", displayName(s), err))
 			continue
 		}
-		m.log("订阅 %s 解析出 %d 个节点", displayName(s), len(got))
+		m.log("Subscription %s parsed into %d nodes", displayName(s), len(got))
 		nodes = append(nodes, got...)
 	}
 	if len(nodes) == 0 {
 		if len(errs) > 0 {
-			return fmt.Errorf("所有订阅都失败了: %s", strings.Join(errs, "; "))
+			return fmt.Errorf("Every subscription failed: %s", strings.Join(errs, "; "))
 		}
-		return fmt.Errorf("没有启用的订阅")
+		return fmt.Errorf("No enabled subscriptions")
 	}
 	configPath, err := WriteConfig(nodes)
 	if err != nil {
@@ -233,7 +233,7 @@ func (m *Manager) Refresh(ctx context.Context) error {
 	}
 	exe := m.BinaryPath()
 	if exe == "" {
-		return fmt.Errorf("没有 sing-box.exe——请在设置里填写路径或点「下载」")
+		return fmt.Errorf("No sing-box.exe: enter its path in Settings or click Download")
 	}
 	if err := m.startProcess(exe, configPath, len(nodes)); err != nil {
 		return err
@@ -248,7 +248,7 @@ func (m *Manager) Refresh(ctx context.Context) error {
 	m.lastErr = strings.Join(errs, "; ")
 	m.mu.Unlock()
 	if len(errs) > 0 {
-		m.log("部分订阅失败: %s", strings.Join(errs, "; "))
+		m.log("Some subscriptions failed: %s", strings.Join(errs, "; "))
 	}
 	// Probing the moment startProcess returns kills the whole pool: sing-box
 	// has only just been exec'd, its inbounds are not listening yet, and one
@@ -334,7 +334,7 @@ func (m *Manager) startProcess(exe, configPath string, nodeCount int) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.stopping {
-		return fmt.Errorf("管理器已停止")
+		return fmt.Errorf("The manager has stopped")
 	}
 	addrs := inboundPorts(nodeCount)
 	if m.cmd != nil {
@@ -359,15 +359,15 @@ func (m *Manager) startProcess(exe, configPath string, nodeCount int) error {
 	cmd.Stdout, cmd.Stderr = logf, logf
 	if err := cmd.Start(); err != nil {
 		logf.Close()
-		return fmt.Errorf("启动 sing-box 失败: %w", err)
+		return fmt.Errorf("Starting sing-box failed: %w", err)
 	}
 	// The kill job is what makes an orphan impossible from now on; the pid file
 	// is how the next run recognises this one.
 	if err := tieToParent(cmd.Process); err != nil {
-		m.log("侧车没有并入回收作业: %v", err)
+		m.log("The sidecar wasn't added to the cleanup job: %v", err)
 	}
 	if err := writePidfileAt(cmd.Process.Pid, cmd.Path); err != nil {
-		m.log("写入 sing-box.pid 失败: %v", err)
+		m.log("Writing sing-box.pid failed: %v", err)
 	}
 	if m.logFile != nil {
 		m.logFile.Close()
@@ -376,7 +376,7 @@ func (m *Manager) startProcess(exe, configPath string, nodeCount int) error {
 	m.version = queryVersion(exe)
 	// nodeCount, not len(m.nodes): Refresh publishes the node list only after
 	// this returns, and the boot log printed "0 节点" even with 77 nodes bound.
-	m.log("sing-box %s 已启动 (pid %d, %d 节点)", m.version, cmd.Process.Pid, nodeCount)
+	m.log("sing-box %s started (pid %d, %d nodes)", m.version, cmd.Process.Pid, nodeCount)
 	go m.supervise(cmd)
 	return nil
 }
@@ -391,7 +391,7 @@ const restartWait = 3 * time.Second
 func checkConfig(exe, configPath string) error {
 	out, err := exec.Command(exe, "check", "-c", configPath).CombinedOutput()
 	if err != nil {
-		return fmt.Errorf("sing-box 配置校验失败: %s", strings.TrimSpace(string(out)))
+		return fmt.Errorf("sing-box config validation failed: %s", strings.TrimSpace(string(out)))
 	}
 	return nil
 }
@@ -429,7 +429,7 @@ func (m *Manager) supervise(cmd *exec.Cmd) {
 	if !same || stopping {
 		return
 	}
-	m.log("sing-box 意外退出(%v),5 秒后重启", err)
+	m.log("sing-box exited unexpectedly (%v); restarting in 5 seconds", err)
 	time.Sleep(5 * time.Second)
 	m.mu.Lock()
 	exe, configPath := m.BinaryPath(), filepath.Join(store.SubsDir(), "sing-box.json")
@@ -474,7 +474,7 @@ func (m *Manager) SetPath(path string) error {
 	path = strings.TrimSpace(path)
 	if path != "" {
 		if _, err := os.Stat(path); err != nil {
-			return fmt.Errorf("文件不存在: %s", path)
+			return fmt.Errorf("The file doesn't exist: %s", path)
 		}
 	}
 	m.mu.Lock()

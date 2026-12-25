@@ -218,7 +218,7 @@ func (s *Server) adminWorkBuddyCheckin(w http.ResponseWriter) {
 	}
 	wbBumpPoolGen()
 	if s.logger != nil {
-		s.logger.Infof("WorkBuddy 国内版每日签到已完成")
+		s.logger.Infof("WorkBuddy CN edition daily check-in finished")
 	}
 	writeJSON(w, 200, map[string]any{"ok": true})
 }
@@ -255,9 +255,9 @@ func (s *Server) adminWorkBuddyLoginStart(w http.ResponseWriter, r *http.Request
 	tray.Open(authURL)
 	if s.logger != nil {
 		if realm == lane.WBRealmCN {
-			s.logger.Infof("WorkBuddy 国内版登录已开始，授权页已在默认浏览器打开")
+			s.logger.Infof("WorkBuddy CN edition sign-in started; the authorization page is open in your default browser")
 		} else {
-			s.logger.Infof("WorkBuddy 登录已开始，授权页已在默认浏览器打开")
+			s.logger.Infof("WorkBuddy sign-in started; the authorization page is open in your default browser")
 		}
 	}
 	writeJSON(w, 200, map[string]any{"ok": true, "authUrl": authURL})
@@ -276,18 +276,18 @@ func (s *Server) adminWorkBuddyLoginPoll(w http.ResponseWriter) {
 	if state == "ok" {
 		wbBumpPoolGen()
 		accts := s.Lane.WorkBuddyAccounts()
-		label := "未命名账号"
+		label := "Unnamed account"
 		if len(accts) > 0 {
 			label = wbAccountLabel(accts[len(accts)-1])
 		}
-		s.logCat(logx.CatAdmin, "info", "WorkBuddy 账号已加入账号池：%s（当前共 %d 个账号）", label, len(accts))
+		s.logCat(logx.CatAdmin, "info", "WorkBuddy account added to the pool: %s (%d accounts in total)", label, len(accts))
 		if s.registry != nil {
 			time.AfterFunc(1500*time.Millisecond, func() {
 				if s.modelsSync != nil {
 					s.modelsSync()
 				}
 				if n := s.registry.ResyncEnabled(); n > 0 && s.logger != nil {
-					s.logger.Infof("WorkBuddy 渠道上线，已重新注入 %d 个已开启 Agent 的配置", n)
+					s.logger.Infof("The WorkBuddy channel is live; re-injected the config of %d enabled agents", n)
 				}
 			})
 		}
@@ -315,9 +315,9 @@ func (s *Server) adminWorkBuddyLogout(w http.ResponseWriter, r *http.Request) {
 	go s.Lane.RefreshCatalog(context.Background())
 	if s.logger != nil {
 		if id == "" {
-			s.logger.Infof("WorkBuddy 账号已全部退出")
+			s.logger.Infof("Every WorkBuddy account has signed out")
 		} else {
-			s.logger.Infof("WorkBuddy 账号已退出（id=%s）", id)
+			s.logger.Infof("WorkBuddy account signed out (id=%s)", id)
 		}
 	}
 	writeJSON(w, 200, map[string]any{"ok": true})
@@ -331,12 +331,12 @@ func (s *Server) adminWorkBuddyAccountToggle(w http.ResponseWriter, r *http.Requ
 		Enabled *bool  `json:"enabled"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&in); err != nil {
-		writeJSON(w, 400, map[string]any{"ok": false, "error": "请求体不是合法 JSON"})
+		writeJSON(w, 400, map[string]any{"ok": false, "error": "The request body isn't valid JSON"})
 		return
 	}
 	id := strings.TrimSpace(in.ID)
 	if id == "" || in.Enabled == nil {
-		writeJSON(w, 400, map[string]any{"ok": false, "error": "缺少 id 或 enabled"})
+		writeJSON(w, 400, map[string]any{"ok": false, "error": "Missing id or enabled"})
 		return
 	}
 	s.Store.SetWorkBuddyAccountEnabled(id, *in.Enabled)
@@ -353,12 +353,12 @@ func (s *Server) adminWorkBuddyAccountPrimary(w http.ResponseWriter, r *http.Req
 		ID string `json:"id"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&in); err != nil {
-		writeJSON(w, 400, map[string]any{"ok": false, "error": "请求体不是合法 JSON"})
+		writeJSON(w, 400, map[string]any{"ok": false, "error": "The request body isn't valid JSON"})
 		return
 	}
 	id := strings.TrimSpace(in.ID)
 	if id == "" {
-		writeJSON(w, 400, map[string]any{"ok": false, "error": "缺少 id"})
+		writeJSON(w, 400, map[string]any{"ok": false, "error": "Missing id"})
 		return
 	}
 	s.Store.MoveWorkBuddyAccountFirst(id)

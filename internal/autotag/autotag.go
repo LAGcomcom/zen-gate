@@ -173,7 +173,7 @@ func (t *Tagger) drain(ctx context.Context) {
 		// re-queue for the next backoff window (outside the lock — Enqueue
 		// takes it itself)
 		t.Enqueue(batch...)
-		t.logf("AI 标注失败（%d 个模型，%v 后重试）: %v", len(batch), failBackoff, err)
+		t.logf("AI tagging failed (%d models, retrying after %v): %v", len(batch), failBackoff, err)
 		return
 	}
 	now := time.Now().UnixMilli()
@@ -200,10 +200,10 @@ func (t *Tagger) drain(ctx context.Context) {
 		if len(snippet) > 200 {
 			snippet = snippet[:200] + "…"
 		}
-		t.logf("AI 标注完成: 0/%d 个模型已分类，原始返回: %s", len(batch), strings.TrimSpace(snippet))
+		t.logf("AI tagging finished: 0/%d models classified, raw reply: %s", len(batch), strings.TrimSpace(snippet))
 		return
 	}
-	t.logf("AI 标注完成: %d/%d 个模型已分类", applied, len(batch))
+	t.logf("AI tagging finished: %d/%d models classified", applied, len(batch))
 }
 
 // applyToLane upgrades a free-lane model's catalog entry with the tagger's

@@ -112,7 +112,7 @@ func (m *Manager) ReportDead(nodeID string) {
 	h.Alive = false
 	delete(m.nodeFails, nodeID)
 	delete(m.nodeFailAt, nodeID)
-	m.log("出口节点 %s（%s）连续 %d 次隧道级失败，暂停参与轮询，等待复探",
+	m.log("Egress node %s (%s) failed %d tunnel-level times in a row; paused from rotation until it's re-probed",
 		nodeID, h.Name, deadStrikes)
 }
 

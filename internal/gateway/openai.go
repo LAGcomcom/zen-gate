@@ -291,7 +291,7 @@ func (s *Server) handleChatCompletions(w http.ResponseWriter, r *http.Request) {
 	// free lane in that case.
 	if p, upstream, ok := s.providerRoute(req.Model); ok {
 		if !p.Enabled {
-			writeJSON(w, 400, openaiError("自定义供应商 "+p.Name+" 已停用，请到「自定义 API」开启", "invalid_request_error"))
+			writeJSON(w, 400, openaiError("Custom provider "+p.Name+" Disabled; turn it on under Custom API first", "invalid_request_error"))
 			return
 		}
 		s.relayChatCompletions(w, r, req, p, upstream, agent, unified)
@@ -875,7 +875,7 @@ func (s *Server) handleResponses(w http.ResponseWriter, r *http.Request) {
 	// Namespaced model id → user-added provider (converted to its chat wire).
 	if p, upstream, ok := s.providerRoute(req.Model); ok {
 		if !p.Enabled {
-			writeJSON(w, 400, openaiError("自定义供应商 "+p.Name+" 已停用，请到「自定义 API」开启", "invalid_request_error"))
+			writeJSON(w, 400, openaiError("Custom provider "+p.Name+" Disabled; turn it on under Custom API first", "invalid_request_error"))
 			return
 		}
 		s.relayResponses(w, r, req, p, upstream, agent, unified)

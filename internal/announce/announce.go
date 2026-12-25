@@ -174,13 +174,13 @@ func Parse(data []byte) ([]Item, error) {
 		}, envelope.Content)
 		decoded, err := base64.StdEncoding.DecodeString(clean)
 		if err != nil {
-			return nil, fmt.Errorf("公告 base64 解码失败: %v", err)
+			return nil, fmt.Errorf("Announcement base64 decode failed: %v", err)
 		}
 		payload = decoded
 	}
 	var f feedFile
 	if err := json.Unmarshal(payload, &f); err != nil {
-		return nil, fmt.Errorf("公告格式不是合法 JSON: %v", err)
+		return nil, fmt.Errorf("The announcement isn't valid JSON: %v", err)
 	}
 	out := []Item{}
 	for _, it := range f.Announcements {

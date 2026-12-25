@@ -674,7 +674,7 @@ func embeddedSSEError(data string) *ApiError {
 	low := strings.ToLower(combined)
 	switch {
 	case strings.Contains(low, "429") || strings.Contains(low, "tm.00001041") ||
-		strings.Contains(low, "tpm") || strings.Contains(low, "并发会话"):
+		strings.Contains(low, "tpm") || strings.Contains(low, "Concurrent sessions"):
 		status = http.StatusTooManyRequests
 	case strings.Contains(low, "002002009") || strings.Contains(low, "not registered") ||
 		strings.Contains(low, "4004.200") || strings.Contains(low, "benefit not found"):

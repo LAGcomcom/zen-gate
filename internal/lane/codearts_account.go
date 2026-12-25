@@ -186,10 +186,10 @@ func serveCodeArtsCallback(ln net.Listener, redirectPath string, sess *caPending
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if code == "" {
 			w.WriteHeader(http.StatusBadRequest)
-			_, _ = w.Write([]byte("<p>登录回调缺少 code，可改用轮询或重试。</p>"))
+			_, _ = w.Write([]byte("<p>The login callback has no code; use polling or try again.</p>"))
 			return
 		}
-		_, _ = w.Write([]byte("<p>登录完成，可关闭此页面返回 zen-gate。</p>"))
+		_, _ = w.Write([]byte("<p>Sign-in complete; you can close this page and go back to zen-gate.</p>"))
 		select {
 		case sess.codeCh <- code:
 		default:
@@ -206,7 +206,7 @@ func (l *Lane) CodeArtsLoginPoll(ctx context.Context) (string, error) {
 	sess := l.caLogin
 	if sess == nil {
 		l.caMu.Unlock()
-		return "", errors.New("没有进行中的登录")
+		return "", errors.New("No sign-in in progress")
 	}
 	l.caMu.Unlock()
 
@@ -241,7 +241,7 @@ func (l *Lane) CodeArtsLoginPoll(ctx context.Context) (string, error) {
 // closes the listener and triggers a catalog refresh.
 func (l *Lane) saveCodeArtsLogin(tok *upstream.TokenResponse, sess *caPendingLogin) error {
 	if tok == nil {
-		return errors.New("登录响应为空")
+		return errors.New("The sign-in response is empty")
 	}
 	base := CAAccount{
 		Enabled:      true,
@@ -251,7 +251,7 @@ func (l *Lane) saveCodeArtsLogin(tok *upstream.TokenResponse, sess *caPendingLog
 	}
 	acct := caAccountFromToken(base, tok)
 	if acct.SecurityToken == "" {
-		return errors.New("登录未返回 STS 凭证")
+		return errors.New("Sign-in returned no STS credentials")
 	}
 	l.caMu.Lock()
 	l.caAcct = acct
@@ -277,7 +277,7 @@ func (l *Lane) refreshCodeArts(ctx context.Context) error {
 	defer l.caMu.Unlock()
 	acct := l.caAcct
 	if acct.RefreshToken == "" || acct.CodeVerifier == "" {
-		return errors.New("CodeArts 缺少 refresh 凭据")
+		return errors.New("CodeArts is missing its refresh credential")
 	}
 	if !caTokenExpiringSoon(acct) && time.Since(l.caRefreshedAt) < time.Minute {
 		return nil // someone just refreshed; the pair is current
@@ -287,7 +287,7 @@ func (l *Lane) refreshCodeArts(ctx context.Context) error {
 		return err
 	}
 	if tok == nil || tok.Credentials.SecurityToken == "" {
-		return errors.New("CodeArts 刷新未返回凭证")
+		return errors.New("The CodeArts refresh returned no credential")
 	}
 	l.caAcct = caAccountFromToken(acct, tok)
 	l.caRefreshedAt = time.Now()
@@ -302,7 +302,7 @@ func (l *Lane) refreshCodeArts(ctx context.Context) error {
 func (l *Lane) caPost(ctx context.Context, body map[string]any, chatID string, onData func(payload []byte) error) (*Usage, error) {
 	acct, ok := l.codeArtsReady()
 	if !ok {
-		return nil, &UpstreamError{Code: CodeCredential, Message: "CodeArts 账号未登录或已停用"}
+		return nil, &UpstreamError{Code: CodeCredential, Message: "The CodeArts account isn't signed in or is disabled"}
 	}
 	if caTokenExpiringSoon(acct) {
 		if rerr := l.refreshCodeArts(ctx); rerr == nil {
@@ -369,7 +369,7 @@ func (l *Lane) probeCodeArts(ctx context.Context, m ModelInfo) ProbeResult {
 	res := ProbeResult{Model: m.ID, State: StateUnknown, At: time.Now().UnixMilli()}
 	if _, ok := l.codeArtsReady(); !ok {
 		res.State = StateUnavailable
-		res.Detail = "CodeArts 未登录或已停用"
+		res.Detail = "CodeArts isn't signed in or is disabled"
 		return res
 	}
 	body := map[string]any{
@@ -391,10 +391,10 @@ func (l *Lane) probeCodeArts(ctx context.Context, m ModelInfo) ProbeResult {
 		switch ue.Code {
 		case CodeQuota:
 			res.State = StateThrottled
-			res.Detail = "上游排队/限流"
+			res.Detail = "Upstream queued or rate-limited"
 		case CodeCredential:
 			res.State = StateUnavailable
-			res.Detail = "登录态失效（刷新失败）"
+			res.Detail = "Session expired (refresh failed)"
 		case CodeClient:
 			// A 400/404 here names the request shape (a param this probe sent,
 			// a model id the roster spelled differently), not the model being
@@ -402,7 +402,7 @@ func (l *Lane) probeCodeArts(ctx context.Context, m ModelInfo) ProbeResult {
 			// picker — #123 reported exactly that: 测试 says unavailable, a
 			// manual call to the same id answers and shows up in 用量.
 			res.State = StateUnknown
-			res.Detail = "上游拒绝了这次探测（请求形状问题，不作结论）：" + truncate(ue.Message, 160)
+			res.Detail = "The upstream refused this probe (a request-shape problem, so no conclusion is drawn):" + truncate(ue.Message, 160)
 		case CodeServer:
 			if ue.Unavailable {
 				// 5xx with an explicit "model not registered/not found" body is

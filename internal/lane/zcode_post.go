@@ -23,7 +23,7 @@ func (l *Lane) zcodePost(ctx context.Context, body map[string]any, onData func([
 	accts := l.zcodeSpendable()
 	if len(accts) == 0 {
 		return nil, &UpstreamError{Code: CodeCredential,
-			Message: "还没有登录任何 ZCode 账号，请先在渠道页登录"}
+			Message: "No ZCode account is signed in yet; sign in on the Channels page first"}
 	}
 	emitted := false
 	tracked := func(p []byte) error {
@@ -51,10 +51,10 @@ func (l *Lane) zcodePost(ctx context.Context, body map[string]any, onData func([
 		case CodeQuota:
 			sawQuota = true
 			l.zcodeCool(acct.ID, ue.RetryAfter)
-			l.logf("ZCode 账号 %s 额度受限：%s", acct.Label, truncate(ue.Message, 120))
+			l.logf("ZCode account %s is quota-limited: %s", acct.Label, truncate(ue.Message, 120))
 		case CodeCredential:
 			l.zcodeMarkAuth(acct.ID, ue.Message)
-			l.logf("ZCode 账号 %s 登录态问题：%s", acct.Label, truncate(ue.Message, 120))
+			l.logf("ZCode account %s has a session problem: %s", acct.Label, truncate(ue.Message, 120))
 		default:
 			// A request-shaped defect answers identically on every account;
 			// switching would only pay the latency twice.
@@ -70,7 +70,7 @@ func (l *Lane) zcodePost(ctx context.Context, body map[string]any, onData func([
 		}
 		return nil, lastErr
 	}
-	return nil, &UpstreamError{Code: CodeQuota, Message: "ZCode 账号都不可用"}
+	return nil, &UpstreamError{Code: CodeQuota, Message: "Every ZCode account is unusable"}
 }
 
 // zcodeCoolNote records a park. Kept in a package-level map rather than in the
@@ -91,7 +91,7 @@ func (l *Lane) zcodeMarkOK(id string) {
 // zcodeMarkAuth benches an account whose login died. It will not fix itself, but
 // the user can log in again, so this only parks it rather than deleting it.
 func (l *Lane) zcodeMarkAuth(id, reason string) {
-	l.logf("ZCode 账号 %s 被停用一轮：%s", id, truncate(strings.TrimSpace(reason), 120))
+	l.logf("ZCode account %s was disabled for one round: %s", id, truncate(strings.TrimSpace(reason), 120))
 	zcodePark[id] = time.Now().UnixMilli() + 10*60*1000
 }
 

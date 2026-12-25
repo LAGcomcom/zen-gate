@@ -33,11 +33,11 @@ func runningImage(pid int) (string, error) {
 	}
 	out, err := exec.Command("ps", "-p", strconv.Itoa(pid), "-o", "comm=").Output()
 	if err != nil {
-		return "", fmt.Errorf("进程 %d 不存在", pid)
+		return "", fmt.Errorf("Process %d doesn't exist", pid)
 	}
 	name := strings.TrimSpace(string(out))
 	if name == "" {
-		return "", fmt.Errorf("进程 %d 的映像读不到", pid)
+		return "", fmt.Errorf("Can't read the image of process %d", pid)
 	}
 	return name, nil
 }

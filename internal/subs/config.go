@@ -23,7 +23,7 @@ const MaxNodes = 64
 // outbound so dialing 127.0.0.1:PortBase+i always exits through node i.
 func BuildConfig(nodes []Node) ([]byte, error) {
 	if len(nodes) == 0 {
-		return nil, fmt.Errorf("没有节点")
+		return nil, fmt.Errorf("No nodes")
 	}
 	if len(nodes) > MaxNodes {
 		nodes = nodes[:MaxNodes]
@@ -35,7 +35,7 @@ func BuildConfig(nodes []Node) ([]byte, error) {
 		tag := outboundTag(i)
 		ob := n.Outbound
 		if ob == nil {
-			return nil, fmt.Errorf("节点 %s 缺少 outbound", n.ID)
+			return nil, fmt.Errorf("Node %s is missing its outbound", n.ID)
 		}
 		ob["tag"] = tag
 		inbounds = append(inbounds, map[string]any{
